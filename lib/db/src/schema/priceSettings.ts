@@ -2,13 +2,13 @@ import { pgTable, serial, boolean, integer, text, numeric, timestamp } from "dri
 
 export const priceSettingsTable = pgTable("price_settings", {
   id: serial("id").primaryKey(),
-  autoPricing: boolean("auto_pricing").notNull().default(true),
-  source: text("source", { enum: ["floos", "coingecko", "binance", "manual"] }).notNull().default("floos"),
+  autoPricing: boolean("auto_pricing").notNull().default(false),
+  source: text("source", { enum: ["floos", "coingecko", "binance", "manual"] }).notNull().default("manual"),
   floosApiUrl: text("floos_api_url").notNull().default(""),
   intervalSeconds: integer("interval_seconds").notNull().default(15),
   buyMarginPercent: numeric("buy_margin_percent", { precision: 8, scale: 4 }).notNull().default("2.0"),
   sellMarginPercent: numeric("sell_margin_percent", { precision: 8, scale: 4 }).notNull().default("0"),
-  manualPrice: numeric("manual_price", { precision: 20, scale: 6 }),
+  manualPrice: numeric("manual_price", { precision: 20, scale: 6 }).notNull().default("5.45"),
   dailyTradeLimitLyd: numeric("daily_trade_limit_lyd", { precision: 20, scale: 4 }).notNull().default("100000"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });

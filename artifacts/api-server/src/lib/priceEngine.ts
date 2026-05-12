@@ -4,7 +4,7 @@ import { logger } from "./logger";
 
 let cachedApiPrice: number | null = null;
 let cachedApiPriceFetchedAt = 0;
-const FALLBACK_PRICE = 6.85;
+const FALLBACK_PRICE = 5.45;
 
 function extractPrice(payload: unknown): number | null {
   if (typeof payload === "number" && Number.isFinite(payload)) return payload;
@@ -70,22 +70,10 @@ async function fetchExternalPrice(
     if (source === "floos") {
       return await fetchFloosPrice(floosApiUrl);
     }
-    if (source === "binance") {
-      const r = await fetch(
-        "https://api.binance.com/api/v3/ticker/price?symbol=USDTTRY",
-      );
-      if (!r.ok) throw new Error(`binance ${r.status}`);
-      const j = (await r.json()) as { price: string };
-      const tryPrice = Number(j.price);
-      return tryPrice * 0.21;
-    }
-    const r = await fetch(
-      "https://api.coingecko.com/api/v3/simple/price?ids=tether&vs_currencies=usd",
-    );
-    if (!r.ok) throw new Error(`coingecko ${r.status}`);
-    const j = (await r.json()) as { tether: { usd: number } };
-    const usd = j.tether.usd;
-    return usd * 6.85;
+    // No reliable free public source for USDT/LYD. binance and coingecko are
+    // kept as enum options for future use but currently throw to fall back to
+    // the last DB tick (or to FALLBACK_PRICE on a fresh DB).
+    throw new Error(`source "${source}" has no live USDT/LYD feed configured`);
   } catch (err) {
     logger.warn({ err, source }, "Failed to fetch external price; using last DB tick or fallback");
     const last = await lastDbTickPrice();
