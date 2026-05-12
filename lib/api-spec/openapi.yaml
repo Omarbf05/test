@@ -3,20 +3,35 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: DinarX trading platform API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: account
+    description: Current user account and wallets
+  - name: market
+    description: Live market price
+  - name: trade
+    description: Buy and sell operations
+  - name: transactions
+    description: Transaction history
+  - name: deposits
+    description: Deposit requests
+  - name: withdrawals
+    description: Withdrawal requests
+  - name: dashboard
+    description: User dashboard summary
+  - name: admin
+    description: Admin panel operations
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +39,594 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /me:
+    get:
+      operationId: getMe
+      tags: [account]
+      summary: Get current user with wallet balances
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Account"
+
+  /market/price:
+    get:
+      operationId: getMarketPrice
+      tags: [market]
+      summary: Live USDT/LYD prices (with hidden margin applied)
+      responses:
+        "200":
+          description: Current prices
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarketPrice"
+
+  /market/history:
+    get:
+      operationId: getPriceHistory
+      tags: [market]
+      summary: Recent price history points (for sparkline / chart)
+      responses:
+        "200":
+          description: Recent ticks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PriceTick"
+
+  /trade/buy:
+    post:
+      operationId: buyUsdt
+      tags: [trade]
+      summary: Buy USDT using LYD balance
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TradeInput"
+      responses:
+        "200":
+          description: Trade executed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+
+  /trade/sell:
+    post:
+      operationId: sellUsdt
+      tags: [trade]
+      summary: Sell USDT for LYD
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TradeInput"
+      responses:
+        "200":
+          description: Trade executed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+
+  /trade/quote:
+    post:
+      operationId: getTradeQuote
+      tags: [trade]
+      summary: Preview a trade (no execution) for live calculation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuoteInput"
+      responses:
+        "200":
+          description: Quote
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TradeQuote"
+
+  /transactions:
+    get:
+      operationId: listMyTransactions
+      tags: [transactions]
+      summary: Current user's transactions
+      responses:
+        "200":
+          description: Transactions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Transaction"
+
+  /deposits:
+    post:
+      operationId: createDeposit
+      tags: [deposits]
+      summary: Submit a new deposit request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DepositInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+
+  /withdrawals:
+    post:
+      operationId: createWithdrawal
+      tags: [withdrawals]
+      summary: Submit a new withdrawal request
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WithdrawalInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: User dashboard summary (balances, valuation, recent activity, 24h change)
+      responses:
+        "200":
+          description: Summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /admin/stats:
+    get:
+      operationId: getAdminStats
+      tags: [admin]
+      summary: Admin dashboard stats
+      responses:
+        "200":
+          description: Stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStats"
+
+  /admin/volume-series:
+    get:
+      operationId: getAdminVolumeSeries
+      tags: [admin]
+      summary: Last 14 days of trading volume + profit
+      responses:
+        "200":
+          description: Series
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/VolumePoint"
+
+  /admin/users:
+    get:
+      operationId: listUsers
+      tags: [admin]
+      summary: List users with wallets
+      responses:
+        "200":
+          description: Users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UserWithWallet"
+
+  /admin/users/{id}/status:
+    patch:
+      operationId: updateUserStatus
+      tags: [admin]
+      summary: Freeze or activate a user
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserStatusUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserWithWallet"
+
+  /admin/users/{id}/adjust-balance:
+    post:
+      operationId: adjustUserBalance
+      tags: [admin]
+      summary: Manually adjust a user's wallet balance
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BalanceAdjustment"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserWithWallet"
+
+  /admin/settings:
+    get:
+      operationId: getPriceSettings
+      tags: [admin]
+      summary: Get price engine settings
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PriceSettings"
+    put:
+      operationId: updatePriceSettings
+      tags: [admin]
+      summary: Update price engine settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PriceSettingsUpdate"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PriceSettings"
+
+  /admin/transactions:
+    get:
+      operationId: listAllTransactions
+      tags: [admin]
+      summary: All transactions across users
+      responses:
+        "200":
+          description: Transactions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminTransaction"
+
+  /admin/transactions/{id}/approve:
+    post:
+      operationId: approveTransaction
+      tags: [admin]
+      summary: Approve a pending deposit/withdrawal
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Approved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminTransaction"
+
+  /admin/transactions/{id}/reject:
+    post:
+      operationId: rejectTransaction
+      tags: [admin]
+      summary: Reject a pending deposit/withdrawal
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Rejected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminTransaction"
+
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
+      properties:
+        status: { type: string }
+
+    User:
+      type: object
+      required: [id, name, phone, status, createdAt]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        phone: { type: string }
+        status:
+          type: string
+          enum: [active, frozen]
+        createdAt: { type: string, format: date-time }
+
+    Wallet:
+      type: object
+      required: [lydBalance, usdtBalance]
+      properties:
+        lydBalance: { type: number }
+        usdtBalance: { type: number }
+
+    Account:
+      type: object
+      required: [user, wallet]
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        wallet:
+          $ref: "#/components/schemas/Wallet"
+
+    MarketPrice:
+      type: object
+      required: [buyPrice, sellPrice, source, updatedAt]
+      properties:
+        buyPrice: { type: number, description: "Price user pays per 1 USDT (LYD)" }
+        sellPrice: { type: number, description: "Price user receives per 1 USDT (LYD)" }
+        source: { type: string }
+        updatedAt: { type: string, format: date-time }
+
+    PriceTick:
+      type: object
+      required: [timestamp, buyPrice, sellPrice]
+      properties:
+        timestamp: { type: string, format: date-time }
+        buyPrice: { type: number }
+        sellPrice: { type: number }
+
+    TradeInput:
+      type: object
+      required: [mode, amount]
+      properties:
+        mode:
+          type: string
+          enum: [lyd, usdt]
+          description: Whether the input amount is in LYD or USDT
+        amount:
+          type: number
+          description: Amount in the chosen currency
+
+    QuoteInput:
+      type: object
+      required: [side, mode, amount]
+      properties:
+        side:
+          type: string
+          enum: [buy, sell]
+        mode:
+          type: string
+          enum: [lyd, usdt]
+        amount: { type: number }
+
+    TradeQuote:
+      type: object
+      required: [side, lydAmount, usdtAmount, rate]
+      properties:
+        side:
+          type: string
+          enum: [buy, sell]
+        lydAmount: { type: number }
+        usdtAmount: { type: number }
+        rate: { type: number, description: "Effective LYD per 1 USDT" }
+
+    Transaction:
+      type: object
+      required: [id, type, status, amountLyd, amountUsdt, rate, createdAt]
+      properties:
+        id: { type: integer }
+        type:
+          type: string
+          enum: [buy, sell, deposit, withdraw]
+        status:
+          type: string
+          enum: [pending, completed, rejected]
+        amountLyd: { type: number }
+        amountUsdt: { type: number }
+        rate: { type: number }
+        method: { type: ["string", "null"] }
+        reference: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+
+    AdminTransaction:
+      type: object
+      required: [id, userId, userName, type, status, amountLyd, amountUsdt, rate, createdAt]
+      properties:
+        id: { type: integer }
+        userId: { type: integer }
+        userName: { type: string }
+        type:
+          type: string
+          enum: [buy, sell, deposit, withdraw]
+        status:
+          type: string
+          enum: [pending, completed, rejected]
+        amountLyd: { type: number }
+        amountUsdt: { type: number }
+        rate: { type: number }
+        method: { type: ["string", "null"] }
+        reference: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+
+    DepositInput:
+      type: object
+      required: [currency, amount, method]
+      properties:
+        currency:
+          type: string
+          enum: [lyd, usdt]
+        amount: { type: number }
+        method:
+          type: string
+          enum: [bank_transfer, cash, trc20]
+        reference: { type: string }
+
+    WithdrawalInput:
+      type: object
+      required: [currency, amount, method, destination]
+      properties:
+        currency:
+          type: string
+          enum: [lyd, usdt]
+        amount: { type: number }
+        method:
+          type: string
+          enum: [bank_transfer, cash, trc20]
+        destination: { type: string }
+
+    DashboardSummary:
+      type: object
+      required: [wallet, totalValueLyd, todayChangePercent, recentTransactions, history]
+      properties:
+        wallet:
+          $ref: "#/components/schemas/Wallet"
+        totalValueLyd: { type: number }
+        todayChangePercent: { type: number }
+        recentTransactions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Transaction"
+        history:
+          type: array
+          items:
+            $ref: "#/components/schemas/PriceTick"
+
+    AdminStats:
+      type: object
+      required: [totalUsers, activeUsers, totalVolumeLyd24h, totalVolumeUsdt24h, profitLyd24h, profitLydAllTime, pendingTransactions, totalTrades24h]
+      properties:
+        totalUsers: { type: integer }
+        activeUsers: { type: integer }
+        totalVolumeLyd24h: { type: number }
+        totalVolumeUsdt24h: { type: number }
+        profitLyd24h: { type: number }
+        profitLydAllTime: { type: number }
+        pendingTransactions: { type: integer }
+        totalTrades24h: { type: integer }
+
+    VolumePoint:
+      type: object
+      required: [date, volumeLyd, profitLyd, trades]
+      properties:
+        date: { type: string }
+        volumeLyd: { type: number }
+        profitLyd: { type: number }
+        trades: { type: integer }
+
+    UserWithWallet:
+      type: object
+      required: [id, name, phone, status, createdAt, wallet]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        phone: { type: string }
+        status:
+          type: string
+          enum: [active, frozen]
+        createdAt: { type: string, format: date-time }
+        wallet:
+          $ref: "#/components/schemas/Wallet"
+
+    UserStatusUpdate:
+      type: object
+      required: [status]
       properties:
         status:
           type: string
-      required:
-        - status
+          enum: [active, frozen]
 
+    BalanceAdjustment:
+      type: object
+      required: [currency, delta, reason]
+      properties:
+        currency:
+          type: string
+          enum: [lyd, usdt]
+        delta: { type: number, description: "Positive credit, negative debit" }
+        reason: { type: string }
+
+    PriceSettings:
+      type: object
+      required: [autoPricing, source, intervalSeconds, buyMarginPercent, sellMarginPercent, dailyTradeLimitLyd, updatedAt]
+      properties:
+        autoPricing: { type: boolean }
+        source:
+          type: string
+          enum: [coingecko, binance, manual]
+        intervalSeconds: { type: integer }
+        buyMarginPercent: { type: number }
+        sellMarginPercent: { type: number }
+        manualPrice: { type: ["number", "null"] }
+        dailyTradeLimitLyd: { type: number }
+        updatedAt: { type: string, format: date-time }
+
+    PriceSettingsUpdate:
+      type: object
+      properties:
+        autoPricing: { type: boolean }
+        source:
+          type: string
+          enum: [coingecko, binance, manual]
+        intervalSeconds: { type: integer }
+        buyMarginPercent: { type: number }
+        sellMarginPercent: { type: number }
+        manualPrice: { type: ["number", "null"] }
+        dailyTradeLimitLyd: { type: number }

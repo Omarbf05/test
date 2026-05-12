@@ -1,6 +1,6 @@
-# [Project name]
+# DinarX
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+Arabic/RTL fintech web app for trading USDT against the Libyan Dinar. Company-controlled exchange with hidden admin margin layered on top of a live API price feed (CoinGecko/Binance), with a user panel and an admin panel.
 
 ## Run & Operate
 
@@ -26,7 +26,10 @@ _Populate as you build — short repo map plus pointers to the source-of-truth f
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- **Single demo user** — `ensureDemoUser()` in `artifacts/api-server/src/lib/currentUser.ts` auto-creates one user (`+218910000001` "أحمد المهدي") and treats it as the current user for every `/api` request. There is no auth layer; the admin panel is just a different route, intentional for the demo.
+- **Hidden margin** — the public `/api/market/price` returns only `buyPrice = apiPrice * (1 + buyMarginPercent/100)` and `sellPrice = apiPrice * (1 - sellMarginPercent/100)`. Margin parameters and `marginLyd` are only visible through `/api/admin/*`.
+- **Atomic money movement** — `trade/buy`, `trade/sell`, and admin `approve` wrap balance read + wallet update + transaction insert in a single `db.transaction(...)` with `SELECT ... FOR UPDATE` row locks to prevent races / overspending.
+- **Price engine** — ticks every 15s in the background (`startPriceEngine()`), cached per `intervalSeconds` setting, falls back to a synthetic price if the external feed errors.
 
 ## Product
 
