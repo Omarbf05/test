@@ -1,0 +1,235 @@
+T trading (buy/sell) using PHP + MySQL.
+
+The system is a company-controlled exchange (not P2P). The platform automatically retrieves real-time USDT to LYD exchange rates from a trusted API (e.g. Binance or CoinGecko).
+
+The admin defines a percentage-based profit margin (spread percentage), which is applied dynamically to the API price. The margin is NOT shown to users.
+
+The user only sees final prices.
+
+────────────────────────────
+💡 CORE SYSTEM LOGIC
+────────────────────────────
+
+1. LIVE PRICE ENGINE:
+- Fetch USDT price from external API
+- Store latest price in database cache
+- Update every 5–10 seconds
+
+2. SELL USDT (User buys USDT):
+Final Price = API Price + Admin Percentage Margin
+
+Example:
+API = 6.85
+Margin = 2%
+Final Sell Price = 6.85 + (6.85 * 0.02)
+
+User sees only final price.
+
+3. BUY USDT (User sells USDT):
+Final Price = API Price - Admin Percentage Margin (optional or zero)
+
+User sees only final value.
+
+4. WALLET SYSTEM:
+Each user has:
+- LYD Wallet
+- USDT Wallet
+
+Transactions are handled internally.
+
+5. TRANSACTION FLOW:
+- User requests buy/sell
+- System calculates final amount
+- Funds are locked temporarily
+- Admin or auto-system confirms blockchain transfer
+- Wallets are updated
+
+────────────────────────────
+👤 USER PANEL
+────────────────────────────
+
+Pages:
+
+1. Dashboard
+- Wallet balances (LYD / USDT)
+- Live exchange rate
+- Quick buy/sell buttons
+
+2. Buy USDT Page
+- Input LYD amount or USDT amount
+- Auto calculation of final price
+- Show total only (no margin)
+
+3. Sell USDT Page
+- Input USDT amount
+- Shows LYD payout
+
+4. Transactions History
+- All operations with status (pending / completed / rejected)
+
+5. Deposit Page
+- LYD deposit instructions
+- USDT wallet address (TRC20)
+
+6. Withdrawal Page
+- Withdraw LYD or USDT
+
+────────────────────────────
+🏢 ADMIN PANEL
+────────────────────────────
+
+1. Dashboard
+- Total users
+- Total volume traded
+- Profit estimation
+
+2. Price Engine Settings
+- Enable/Disable auto pricing
+- API source selector
+- Update interval (seconds)
+
+3. Margin Control
+- Set percentage margin for BUY
+- Set percentage margin for SELL
+Example:
+BUY_MARGIN = 2%
+SELL_MARGIN = 1.5%
+
+4. Wallet Management
+- View all user wallets
+- Adjust balances manually
+
+5. Transaction Management
+- Approve / reject deposits
+- Confirm withdrawals
+- Monitor all trades
+
+6. Risk Control
+- Daily limits per user
+- Freeze accounts
+- Flag suspicious activity
+
+7. Reports
+- Daily profit
+- Trading volume
+- User activity logs
+
+────────────────────────────
+🔐 SECURITY SYSTEM
+────────────────────────────
+- Login authentication
+- OTP verification (optional)
+- Activity logging
+- Anti-fraud limits
+- IP tracking
+
+────────────────────────────
+🎨 UI DESIGN
+────────────────────────────
+- Modern fintech dashboard
+- Dark + Blue theme
+- Real-time price animation
+- Simple UX (3-click trading)
+- Mobile responsive
+
+────────────────────────────
+⚙️ TECH STACK
+────────────────────────────
+- PHP 8+
+- MySQL
+- Bootstrap / Tailwind CSS
+- AJAX real-time updates
+- REST API integration for pricing
+🧩 ثالثاً: هيكلة النظام (Architecture)
+📁 Database Tables
+1. users
+id
+name
+phone
+password
+status
+2. wallets
+user_id
+lyd_balance
+usdt_balance
+3. transactions
+id
+user_id
+type (buy/sell/deposit/withdraw)
+amount_usdt
+amount_lyd
+rate
+status
+created_at
+4. price_settings
+api_price
+buy_margin_percent
+sell_margin_percent
+updated_at
+5. deposits
+id
+user_id
+amount
+method
+status
+6. withdrawals
+id
+user_id
+amount
+method
+status
+👤 رابعاً: واجهة المستخدم (User Pages)
+🟢 Dashboard
+رصيد دينار
+رصيد USDT
+سعر السوق اللحظي
+زر شراء / بيع سريع
+🟢 Buy Page
+إدخال مبلغ دينار أو USDT
+السعر النهائي يظهر فقط
+زر “تنفيذ العملية”
+🔴 Sell Page
+إدخال USDT
+يظهر لك كم تحصل دينار
+تأكيد العملية
+📜 Transactions
+سجل كامل
+حالة العملية
+تاريخ
+🏢 خامساً: لوحة الإدارة (Admin Panel)
+📊 Dashboard
+حجم التداول
+أرباح اليوم
+عدد العمليات
+⚙️ Price Engine
+API control
+Margin %
+تحديث تلقائي
+👥 Users
+تعديل أرصدة
+تفعيل / إيقاف
+💰 Finance
+مراجعة الإيداعات
+مراجعة السحوبات
+💡 الخلاصة (مهم جداً)
+
+أنت تبني:
+
+🔥 “شركة صرافة رقمية ذكية تعتمد على API + Margin مخفي + محفظة داخلية”
+
+وهذا نموذج:
+
+بسيط للمستخدم
+قوي لك كمالك
+مربح جداً من فرق السعر
+🚀 الخطوة الجاية
+
+لو تبي نكمل احترافي:
+
+أقدر نبني لك مباشرة:
+
+قاعدة البيانات SQL جاهزة
+نظام تسجيل دخول كامل
+صفحة شراء/بيع حقيقية بالكود
+لوحة تحكم Admin
+API سعر لحظي شغال
