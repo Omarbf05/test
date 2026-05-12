@@ -78,7 +78,7 @@ export function UserLayout({ children }: { children: React.ReactNode }) {
           })}
         </nav>
         <div className="p-4 border-t border-border">
-          <Link href="/admin" className="flex items-center gap-3 px-3 py-2 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors">
+          <Link href="~/admin" className="flex items-center gap-3 px-3 py-2 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors">
             <ShieldAlert className="w-4 h-4" />
             <span>لوحة الإدارة</span>
           </Link>

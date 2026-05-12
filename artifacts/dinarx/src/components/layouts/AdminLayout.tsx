@@ -5,10 +5,10 @@ import { useAdminLogout, useGetAdminSession } from "@workspace/api-client-react"
 import { useQueryClient } from "@tanstack/react-query";
 
 const navItems = [
-  { href: "/admin", label: "نظرة عامة", icon: LayoutDashboard },
-  { href: "/admin/transactions", label: "المعاملات", icon: ArrowRightLeft },
-  { href: "/admin/users", label: "المستخدمين", icon: Users },
-  { href: "/admin/price-engine", label: "محرك الأسعار", icon: Settings },
+  { href: "/", label: "نظرة عامة", icon: LayoutDashboard },
+  { href: "/transactions", label: "المعاملات", icon: ArrowRightLeft },
+  { href: "/users", label: "المستخدمين", icon: Users },
+  { href: "/price-engine", label: "محرك الأسعار", icon: Settings },
 ];
 
 export function AdminLayout({ children }: { children: React.ReactNode }) {
@@ -56,7 +56,7 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
             {logout.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogOut className="w-4 h-4" />}
             <span>تسجيل الخروج</span>
           </button>
-          <Link href="/" className="flex items-center gap-3 px-3 py-2 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors">
+          <Link href="~/" className="flex items-center gap-3 px-3 py-2 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors">
             <ArrowLeft className="w-4 h-4" />
             <span>العودة للتطبيق</span>
           </Link>
