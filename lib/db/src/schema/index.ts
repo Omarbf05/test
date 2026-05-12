@@ -1,3 +1,3 @@
 export * from "./users";
-export * from "./transactions";
+export * from "./orders";
 export * from "./priceSettings";

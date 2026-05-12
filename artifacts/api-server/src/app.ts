@@ -28,8 +28,8 @@ app.use(
   }),
 );
 app.use(cors({ origin: true, credentials: true }));
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: "10mb" }));
+app.use(express.urlencoded({ extended: true, limit: "10mb" }));
 app.set("trust proxy", 1);
 app.use(
   session({
@@ -49,16 +49,25 @@ app.use(
 // Public paths that don't require any session
 const PUBLIC_PREFIXES = ["/api/healthz", "/api/auth/", "/api/market/"];
 
+// /api/uploads/:id binary serving needs either user OR admin session.
+// Treat /api/uploads as semi-public here and check inside the route by allowing both.
+
 // Gate every admin endpoint behind admin session
 app.use("/api/admin", (req: Request, res: Response, next: NextFunction) => {
   requireAdmin(req, res, next);
 });
 
-// Gate non-public, non-admin /api routes behind user session
+// Gate non-public, non-admin /api routes behind user session.
+// Uploads accept either a user OR an admin session.
 app.use("/api", (req: Request, res: Response, next: NextFunction) => {
   const fullPath = "/api" + req.path;
   if (PUBLIC_PREFIXES.some((p) => fullPath === p || fullPath.startsWith(p))) return next();
   if (fullPath.startsWith("/api/admin")) return next(); // already gated above
+  if (fullPath.startsWith("/api/uploads")) {
+    if (req.session?.userId || req.session?.adminUserId) return next();
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
   requireUser(req, res, next);
 });
 

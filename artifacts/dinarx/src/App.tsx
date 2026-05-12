@@ -8,19 +8,16 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 
-// User Pages
 import Dashboard from "@/pages/user/Dashboard";
-import Buy from "@/pages/user/Buy";
-import Sell from "@/pages/user/Sell";
-import Transactions from "@/pages/user/Transactions";
-import Deposit from "@/pages/user/Deposit";
-import Withdraw from "@/pages/user/Withdraw";
+import BuyOrder from "@/pages/user/BuyOrder";
+import SellOrder from "@/pages/user/SellOrder";
+import MyOrders from "@/pages/user/MyOrders";
 
-// Admin Pages
 import AdminDashboard from "@/pages/admin/AdminDashboard";
-import PriceEngine from "@/pages/admin/PriceEngine";
+import AdminOrders from "@/pages/admin/AdminOrders";
 import Users from "@/pages/admin/Users";
-import AdminTransactions from "@/pages/admin/AdminTransactions";
+import Settings from "@/pages/admin/Settings";
+import ActivityLog from "@/pages/admin/ActivityLog";
 
 const queryClient = new QueryClient();
 
@@ -32,9 +29,10 @@ function Router() {
           <AdminLayout>
             <Switch>
               <Route path="/" component={AdminDashboard} />
-              <Route path="/price-engine" component={PriceEngine} />
+              <Route path="/orders" component={AdminOrders} />
               <Route path="/users" component={Users} />
-              <Route path="/transactions" component={AdminTransactions} />
+              <Route path="/settings" component={Settings} />
+              <Route path="/activity-log" component={ActivityLog} />
               <Route component={NotFound} />
             </Switch>
           </AdminLayout>
@@ -42,17 +40,15 @@ function Router() {
       </Route>
       <Route path="/" nest>
         <UserGate>
-        <UserLayout>
-          <Switch>
-            <Route path="/" component={Dashboard} />
-            <Route path="/buy" component={Buy} />
-            <Route path="/sell" component={Sell} />
-            <Route path="/transactions" component={Transactions} />
-            <Route path="/deposit" component={Deposit} />
-            <Route path="/withdraw" component={Withdraw} />
-            <Route component={NotFound} />
-          </Switch>
-        </UserLayout>
+          <UserLayout>
+            <Switch>
+              <Route path="/" component={Dashboard} />
+              <Route path="/buy" component={BuyOrder} />
+              <Route path="/sell" component={SellOrder} />
+              <Route path="/orders" component={MyOrders} />
+              <Route component={NotFound} />
+            </Switch>
+          </UserLayout>
         </UserGate>
       </Route>
     </Switch>

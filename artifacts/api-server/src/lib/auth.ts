@@ -1,10 +1,9 @@
 import type { Request, Response, NextFunction } from "express";
 import bcrypt from "bcryptjs";
-import { db, usersTable, walletsTable } from "@workspace/db";
+import { db, usersTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { logger } from "./logger";
 
-// Promise wrappers for express-session callbacks
 function regenerateSession(req: Request): Promise<void> {
   return new Promise((resolve, reject) => {
     if (!req.session) return resolve();
@@ -59,9 +58,6 @@ export async function ensureAdminUser(): Promise<void> {
     .where(eq(usersTable.phone, ADMIN_EMAIL));
 
   if (existing) {
-    // Never overwrite an existing admin password on boot; that would let anyone
-    // who reads this source code take over the account. Only ensure the role
-    // flag is set in case of manual DB tampering.
     if (existing.role !== "admin") {
       await db.update(usersTable).set({ role: "admin" }).where(eq(usersTable.id, existing.id));
       logger.info({ email: ADMIN_EMAIL }, "Promoted existing user to admin");
@@ -72,7 +68,7 @@ export async function ensureAdminUser(): Promise<void> {
   if (!BOOTSTRAP_ADMIN_PASSWORD) {
     logger.warn(
       { email: ADMIN_EMAIL },
-      "No BOOTSTRAP_ADMIN_PASSWORD env var; skipping initial admin creation. Set it once to seed the admin, then unset it.",
+      "No BOOTSTRAP_ADMIN_PASSWORD env var; skipping initial admin creation.",
     );
     return;
   }
@@ -87,7 +83,10 @@ export async function ensureAdminUser(): Promise<void> {
   logger.info({ email: ADMIN_EMAIL }, "Admin user created from BOOTSTRAP_ADMIN_PASSWORD");
 }
 
-export async function verifyAdmin(email: string, password: string): Promise<{ id: number; name: string; email: string } | null> {
+export async function verifyAdmin(
+  email: string,
+  password: string,
+): Promise<{ id: number; name: string; email: string } | null> {
   const [u] = await db.select().from(usersTable).where(eq(usersTable.phone, email));
   if (!u || u.role !== "admin") return null;
   const ok = u.passwordHash ? await bcrypt.compare(password, u.passwordHash) : false;
@@ -103,8 +102,6 @@ export function requireAdmin(req: Request, res: Response, next: NextFunction): v
   }
   next();
 }
-
-// ---------------- End-user auth ----------------
 
 const PHONE_RE = /^\+218(91|92|93|94)\d{7}$/;
 
@@ -142,31 +139,20 @@ export async function registerUser(input: {
   if (existing) return { error: "رقم الهاتف مسجّل مسبقاً" };
 
   const hash = await bcrypt.hash(input.password, 10);
-  const created = await db.transaction(async (trx) => {
-    const [u] = await trx
-      .insert(usersTable)
-      .values({ name, phone, passwordHash: hash, role: "user", status: "active" })
-      .returning();
-    await trx
-      .insert(walletsTable)
-      .values({ userId: u.id, lydBalance: "0", usdtBalance: "0" })
-      .onConflictDoNothing();
-    return u;
-  });
+  const [created] = await db
+    .insert(usersTable)
+    .values({ name, phone, passwordHash: hash, role: "user", status: "active" })
+    .returning();
 
   return {
     user: { id: created.id, name: created.name, phone: created.phone, status: created.status },
   };
 }
 
-export async function ensureWallet(userId: number): Promise<void> {
-  await db
-    .insert(walletsTable)
-    .values({ userId, lydBalance: "0", usdtBalance: "0" })
-    .onConflictDoNothing();
-}
-
-export async function verifyUser(phoneRaw: string, password: string): Promise<PublicUser | null> {
+export async function verifyUser(
+  phoneRaw: string,
+  password: string,
+): Promise<PublicUser | null> {
   const phone = normalizePhone(phoneRaw);
   if (!phone) return null;
   const [u] = await db.select().from(usersTable).where(eq(usersTable.phone, phone));
@@ -189,5 +175,11 @@ export function requireUser(req: Request, res: Response, next: NextFunction): vo
 export function getSessionUserId(req: Request): number {
   const id = req.session?.userId;
   if (!id) throw new Error("Missing session userId; route must be behind requireUser");
+  return id;
+}
+
+export function getSessionAdminId(req: Request): number {
+  const id = req.session?.adminUserId;
+  if (!id) throw new Error("Missing session adminUserId; route must be behind requireAdmin");
   return id;
 }

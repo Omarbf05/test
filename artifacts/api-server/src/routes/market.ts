@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
-import { GetMarketPriceResponse, GetPriceHistoryResponse, GetPublicSettingsResponse } from "@workspace/api-zod";
-import { getCurrentPrice, getRecentTicks, getOrCreateSettings } from "../lib/priceEngine";
+import { GetMarketPriceResponse, GetPublicSettingsResponse } from "@workspace/api-zod";
+import { getCurrentPrice, getOrCreateSettings } from "../lib/priceEngine";
 
 const router: IRouter = Router();
 
@@ -18,23 +18,21 @@ router.get("/market/price", async (_req, res): Promise<void> => {
 
 router.get("/market/public-settings", async (_req, res): Promise<void> => {
   const s = await getOrCreateSettings();
+  const p = await getCurrentPrice();
+  const split = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
   res.json(
     GetPublicSettingsResponse.parse({
+      buyEnabled: s.buyEnabled,
+      sellEnabled: s.sellEnabled,
+      paymentMethodsBuy: split(s.paymentMethodsBuy),
+      paymentMethodsSell: split(s.paymentMethodsSell),
+      minOrderLyd: Number(s.minOrderLyd),
+      maxOrderLyd: Number(s.maxOrderLyd),
       usdtDepositAddress: s.usdtDepositAddress ?? "",
+      bankInstructions: s.bankInstructions ?? "",
+      buyPrice: p.buyPrice,
+      sellPrice: p.sellPrice,
     }),
-  );
-});
-
-router.get("/market/history", async (_req, res): Promise<void> => {
-  const ticks = await getRecentTicks(60);
-  res.json(
-    GetPriceHistoryResponse.parse(
-      ticks.map((t) => ({
-        timestamp: t.createdAt.toISOString(),
-        buyPrice: Number(t.buyPrice),
-        sellPrice: Number(t.sellPrice),
-      })),
-    ),
   );
 });
 

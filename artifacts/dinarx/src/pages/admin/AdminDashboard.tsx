@@ -1,22 +1,55 @@
-import { useGetAdminStats, useGetAdminVolumeSeries } from "@workspace/api-client-react";
+import { useGetAdminStats } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Users, TrendingUp, Wallet, Receipt, AlertCircle, Activity } from "lucide-react";
-import { ResponsiveContainer, ComposedChart, Area, Line, XAxis, YAxis, Tooltip, CartesianGrid } from "recharts";
+import {
+  Users,
+  ShoppingCart,
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  Clock,
+  CheckCircle2,
+  XCircle,
+  PlayCircle,
+  Wallet,
+  Coins,
+} from "lucide-react";
+import { fmtLyd, fmtUsdt } from "@/lib/orderHelpers";
 
-function StatCard({ icon: Icon, label, value, hint, accent }: { icon: React.ElementType; label: string; value: string; hint?: string; accent?: boolean }) {
+function Stat({
+  label,
+  value,
+  icon: Icon,
+  hint,
+  tone,
+}: {
+  label: string;
+  value: string | number;
+  icon: React.ComponentType<{ className?: string }>;
+  hint?: string;
+  tone?: "default" | "warn" | "good" | "bad" | "info";
+}) {
+  const toneClass =
+    tone === "warn"
+      ? "text-amber-500 bg-amber-500/10"
+      : tone === "good"
+      ? "text-emerald-500 bg-emerald-500/10"
+      : tone === "bad"
+      ? "text-destructive bg-destructive/10"
+      : tone === "info"
+      ? "text-blue-500 bg-blue-500/10"
+      : "text-primary bg-primary/10";
   return (
     <Card>
-      <CardContent className="p-5">
+      <CardContent className="pt-6 space-y-2">
         <div className="flex items-center justify-between">
-          <div className="space-y-1">
-            <div className="text-xs text-muted-foreground">{label}</div>
-            <div className={"text-2xl font-bold font-mono tabular-nums " + (accent ? "text-primary" : "")}><bdi dir="ltr">{value}</bdi></div>
-            {hint && <div className="text-xs text-muted-foreground">{hint}</div>}
+          <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${toneClass}`}>
+            <Icon className="w-5 h-5" />
           </div>
-          <div className="p-2 rounded-md bg-muted">
-            <Icon className="w-5 h-5 text-muted-foreground" />
-          </div>
+          <div className="text-3xl font-bold font-mono tabular-nums">{value}</div>
+        </div>
+        <div>
+          <div className="text-sm font-semibold">{label}</div>
+          {hint && <div className="text-xs text-muted-foreground">{hint}</div>}
         </div>
       </CardContent>
     </Card>
@@ -24,52 +57,91 @@ function StatCard({ icon: Icon, label, value, hint, accent }: { icon: React.Elem
 }
 
 export default function AdminDashboard() {
-  const { data: stats, isLoading } = useGetAdminStats();
-  const { data: series } = useGetAdminVolumeSeries();
+  const { data: s, isLoading } = useGetAdminStats({
+    query: { queryKey: ["/api/admin/stats"] as const, refetchInterval: 10000 },
+  });
 
-  if (isLoading || !stats) {
+  if (isLoading || !s) {
     return (
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {[...Array(8)].map((_, i) => <Skeleton key={i} className="h-28" />)}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {Array.from({ length: 8 }).map((_, i) => (
+          <Skeleton key={i} className="h-32" />
+        ))}
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard icon={Users} label="إجمالي المستخدمين" value={stats.totalUsers.toString()} hint={`${stats.activeUsers} نشط`} />
-        <StatCard icon={Activity} label="عمليات (24س)" value={stats.totalTrades24h.toString()} />
-        <StatCard icon={Wallet} label="حجم التداول 24س (LYD)" value={stats.totalVolumeLyd24h.toLocaleString()} />
-        <StatCard icon={Wallet} label="حجم التداول 24س (USDT)" value={stats.totalVolumeUsdt24h.toLocaleString()} />
-        <StatCard icon={TrendingUp} label="ربح 24س (LYD)" value={stats.profitLyd24h.toLocaleString()} accent />
-        <StatCard icon={TrendingUp} label="إجمالي الربح (LYD)" value={stats.profitLydAllTime.toLocaleString()} accent />
-        <StatCard icon={Receipt} label="معاملات معلّقة" value={stats.pendingTransactions.toString()} />
-        <StatCard icon={AlertCircle} label="حسابات غير نشطة" value={(stats.totalUsers - stats.activeUsers).toString()} />
-      </div>
+    <div className="space-y-6 max-w-6xl">
+      <Card>
+        <CardHeader>
+          <CardTitle>طلبات قيد الانتظار</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <Stat
+              label="بانتظار المراجعة"
+              value={s.pendingOrders}
+              icon={Clock}
+              tone="warn"
+            />
+            <Stat
+              label="قيد المعالجة"
+              value={s.processingOrders}
+              icon={PlayCircle}
+              tone="info"
+            />
+            <Stat label="مكتمل" value={s.completedOrders} icon={CheckCircle2} tone="good" />
+            <Stat label="مرفوض" value={s.rejectedOrders} icon={XCircle} tone="bad" />
+          </div>
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>الحجم والأرباح — آخر 14 يوم</CardTitle>
+          <CardTitle>اليوم</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="h-72 w-full" dir="ltr">
-            <ResponsiveContainer>
-              <ComposedChart data={series ?? []} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="vol" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="hsl(var(--primary))" stopOpacity={0.4} />
-                    <stop offset="100%" stopColor="hsl(var(--primary))" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeOpacity={0.1} vertical={false} />
-                <XAxis dataKey="date" tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
-                <YAxis tick={{ fontSize: 10 }} stroke="hsl(var(--muted-foreground))" />
-                <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", fontSize: 12 }} />
-                <Area type="monotone" dataKey="volumeLyd" stroke="hsl(var(--primary))" fill="url(#vol)" name="الحجم LYD" />
-                <Line type="monotone" dataKey="profitLyd" stroke="hsl(var(--destructive))" strokeWidth={2} dot={false} name="الربح LYD" />
-              </ComposedChart>
-            </ResponsiveContainer>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <Stat label="إجمالي الطلبات" value={s.ordersToday} icon={ShoppingCart} />
+            <Stat label="طلبات شراء" value={s.buyOrdersToday} icon={ArrowDownToLine} />
+            <Stat label="طلبات بيع" value={s.sellOrdersToday} icon={ArrowUpFromLine} />
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>حجم التداول (آخر 24 ساعة، المكتمل فقط)</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Stat
+              label="حجم بالدينار"
+              value={fmtLyd(s.volumeLyd24h)}
+              icon={Wallet}
+              hint="LYD"
+              tone="info"
+            />
+            <Stat
+              label="حجم بالـ USDT"
+              value={fmtUsdt(s.volumeUsdt24h)}
+              icon={Coins}
+              hint="USDT"
+              tone="good"
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>المستخدمون</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Stat label="إجمالي المستخدمين" value={s.totalUsers} icon={Users} />
+            <Stat label="نشطون" value={s.activeUsers} icon={Users} tone="good" />
           </div>
         </CardContent>
       </Card>

@@ -2,536 +2,344 @@ openapi: 3.1.0
 info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
-  version: 0.1.0
-  description: DinarX trading platform API
+  version: 0.2.0
+  description: DinarX brokerage API (manual order processing, no internal wallets)
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
-    description: Health operations
-  - name: account
-    description: Current user account and wallets
-  - name: market
-    description: Live market price
-  - name: trade
-    description: Buy and sell operations
-  - name: transactions
-    description: Transaction history
-  - name: deposits
-    description: Deposit requests
-  - name: withdrawals
-    description: Withdrawal requests
-  - name: dashboard
-    description: User dashboard summary
-  - name: admin
-    description: Admin panel operations
   - name: auth
-    description: Authentication (admin and end-user)
+  - name: market
+  - name: orders
+  - name: uploads
+  - name: admin
 paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HealthStatus" }
+
   /auth/register:
     post:
       operationId: registerUser
       tags: [auth]
-      summary: Register a new end-user account (creates wallet)
       requestBody:
         required: true
         content:
           application/json:
-            schema:
-              $ref: "#/components/schemas/UserRegisterInput"
+            schema: { $ref: "#/components/schemas/UserRegisterInput" }
       responses:
         "201":
-          description: Created and logged in
+          description: created
           content:
             application/json:
-              schema:
-                $ref: "#/components/schemas/UserSession"
-        "400":
-          description: Validation error
-
+              schema: { $ref: "#/components/schemas/UserSession" }
+        "400": { description: validation error }
   /auth/login:
     post:
       operationId: userLogin
       tags: [auth]
-      summary: End-user login (phone + password)
       requestBody:
         required: true
         content:
           application/json:
-            schema:
-              $ref: "#/components/schemas/UserLoginInput"
+            schema: { $ref: "#/components/schemas/UserLoginInput" }
       responses:
         "200":
-          description: Authenticated
+          description: authenticated
           content:
             application/json:
-              schema:
-                $ref: "#/components/schemas/UserSession"
-        "401":
-          description: Invalid credentials
-
+              schema: { $ref: "#/components/schemas/UserSession" }
+        "401": { description: invalid }
   /auth/logout:
     post:
       operationId: userLogout
       tags: [auth]
-      summary: End the user session
       responses:
         "200":
-          description: Logged out
+          description: logged out
           content:
             application/json:
-              schema:
-                $ref: "#/components/schemas/AdminLogoutResult"
-
+              schema: { $ref: "#/components/schemas/OkResult" }
   /auth/me:
     get:
       operationId: getUserSession
       tags: [auth]
-      summary: Current user session info
       responses:
         "200":
-          description: Session
+          description: session
           content:
             application/json:
-              schema:
-                $ref: "#/components/schemas/UserSession"
-        "401":
-          description: Not authenticated
+              schema: { $ref: "#/components/schemas/UserSession" }
+        "401": { description: not authenticated }
 
   /auth/admin/login:
     post:
       operationId: adminLogin
       tags: [auth]
-      summary: Admin login (email + password)
       requestBody:
         required: true
         content:
           application/json:
-            schema:
-              $ref: "#/components/schemas/AdminLoginInput"
+            schema: { $ref: "#/components/schemas/AdminLoginInput" }
       responses:
         "200":
-          description: Authenticated
+          description: authenticated
           content:
             application/json:
-              schema:
-                $ref: "#/components/schemas/AdminSession"
-        "401":
-          description: Invalid credentials
-
+              schema: { $ref: "#/components/schemas/AdminSession" }
+        "401": { description: invalid }
   /auth/admin/logout:
     post:
       operationId: adminLogout
       tags: [auth]
-      summary: End the admin session
       responses:
         "200":
-          description: Logged out
+          description: logged out
           content:
             application/json:
-              schema:
-                $ref: "#/components/schemas/AdminLogoutResult"
-
+              schema: { $ref: "#/components/schemas/OkResult" }
   /auth/admin/me:
     get:
       operationId: getAdminSession
       tags: [auth]
-      summary: Current admin session info
       responses:
         "200":
-          description: Session
+          description: session
           content:
             application/json:
-              schema:
-                $ref: "#/components/schemas/AdminSession"
-        "401":
-          description: Not authenticated
-
-  /healthz:
-    get:
-      operationId: healthCheck
-      tags: [health]
-      summary: Health check
-      responses:
-        "200":
-          description: Healthy
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/HealthStatus"
-
-  /me:
-    get:
-      operationId: getMe
-      tags: [account]
-      summary: Get current user with wallet balances
-      responses:
-        "200":
-          description: Current user
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Account"
+              schema: { $ref: "#/components/schemas/AdminSession" }
+        "401": { description: not authenticated }
 
   /market/price:
     get:
       operationId: getMarketPrice
       tags: [market]
-      summary: Live USDT/LYD prices (with hidden margin applied)
       responses:
         "200":
-          description: Current prices
+          description: prices
           content:
             application/json:
-              schema:
-                $ref: "#/components/schemas/MarketPrice"
-
+              schema: { $ref: "#/components/schemas/MarketPrice" }
   /market/public-settings:
     get:
       operationId: getPublicSettings
       tags: [market]
-      summary: Public settings exposed to end-users (e.g., USDT deposit address)
       responses:
         "200":
-          description: Public settings
+          description: settings
           content:
             application/json:
-              schema:
-                $ref: "#/components/schemas/PublicSettings"
+              schema: { $ref: "#/components/schemas/PublicSettings" }
 
-  /market/history:
+  /orders:
+    post:
+      operationId: createOrder
+      tags: [orders]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateOrderInput" }
+      responses:
+        "201":
+          description: created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Order" }
+        "400": { description: validation }
     get:
-      operationId: getPriceHistory
-      tags: [market]
-      summary: Recent price history points (for sparkline / chart)
+      operationId: listMyOrders
+      tags: [orders]
       responses:
         "200":
-          description: Recent ticks
+          description: orders
           content:
             application/json:
               schema:
                 type: array
-                items:
-                  $ref: "#/components/schemas/PriceTick"
-
-  /trade/buy:
-    post:
-      operationId: buyUsdt
-      tags: [trade]
-      summary: Buy USDT using LYD balance
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/TradeInput"
-      responses:
-        "200":
-          description: Trade executed
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Transaction"
-
-  /trade/sell:
-    post:
-      operationId: sellUsdt
-      tags: [trade]
-      summary: Sell USDT for LYD
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/TradeInput"
-      responses:
-        "200":
-          description: Trade executed
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Transaction"
-
-  /trade/quote:
-    post:
-      operationId: getTradeQuote
-      tags: [trade]
-      summary: Preview a trade (no execution) for live calculation
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/QuoteInput"
-      responses:
-        "200":
-          description: Quote
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/TradeQuote"
-
-  /transactions:
+                items: { $ref: "#/components/schemas/Order" }
+  /orders/{id}:
     get:
-      operationId: listMyTransactions
-      tags: [transactions]
-      summary: Current user's transactions
+      operationId: getMyOrder
+      tags: [orders]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
       responses:
         "200":
-          description: Transactions
+          description: order
           content:
             application/json:
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/Transaction"
+              schema: { $ref: "#/components/schemas/Order" }
+        "404": { description: not found }
 
-  /deposits:
+  /uploads:
     post:
-      operationId: createDeposit
-      tags: [deposits]
-      summary: Submit a new deposit request
+      operationId: uploadFile
+      tags: [uploads]
       requestBody:
         required: true
         content:
           application/json:
-            schema:
-              $ref: "#/components/schemas/DepositInput"
+            schema: { $ref: "#/components/schemas/UploadInput" }
       responses:
         "201":
-          description: Created
+          description: uploaded
           content:
             application/json:
-              schema:
-                $ref: "#/components/schemas/Transaction"
-
-  /withdrawals:
-    post:
-      operationId: createWithdrawal
-      tags: [withdrawals]
-      summary: Submit a new withdrawal request
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/WithdrawalInput"
-      responses:
-        "201":
-          description: Created
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Transaction"
-
-  /dashboard/summary:
-    get:
-      operationId: getDashboardSummary
-      tags: [dashboard]
-      summary: User dashboard summary (balances, valuation, recent activity, 24h change)
-      responses:
-        "200":
-          description: Summary
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/DashboardSummary"
+              schema: { $ref: "#/components/schemas/Attachment" }
+        "400": { description: validation }
 
   /admin/stats:
     get:
       operationId: getAdminStats
       tags: [admin]
-      summary: Admin dashboard stats
       responses:
         "200":
-          description: Stats
+          description: stats
           content:
             application/json:
-              schema:
-                $ref: "#/components/schemas/AdminStats"
-
-  /admin/volume-series:
+              schema: { $ref: "#/components/schemas/AdminStats" }
+  /admin/orders:
     get:
-      operationId: getAdminVolumeSeries
+      operationId: listAdminOrders
       tags: [admin]
-      summary: Last 14 days of trading volume + profit
+      parameters:
+        - { name: status, in: query, required: false, schema: { type: string } }
+        - { name: type, in: query, required: false, schema: { type: string } }
+        - { name: q, in: query, required: false, schema: { type: string } }
       responses:
         "200":
-          description: Series
+          description: orders
           content:
             application/json:
               schema:
                 type: array
-                items:
-                  $ref: "#/components/schemas/VolumePoint"
-
+                items: { $ref: "#/components/schemas/AdminOrder" }
+  /admin/orders/{id}:
+    get:
+      operationId: getAdminOrder
+      tags: [admin]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: order
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminOrderDetail" }
+        "404": { description: not found }
+  /admin/orders/{id}/status:
+    patch:
+      operationId: updateOrderStatus
+      tags: [admin]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OrderStatusUpdate" }
+      responses:
+        "200":
+          description: updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminOrder" }
   /admin/users:
     get:
       operationId: listUsers
       tags: [admin]
-      summary: List users with wallets
       responses:
         "200":
-          description: Users
+          description: users
           content:
             application/json:
               schema:
                 type: array
-                items:
-                  $ref: "#/components/schemas/UserWithWallet"
-
+                items: { $ref: "#/components/schemas/AdminUser" }
+  /admin/users/{id}:
+    get:
+      operationId: getAdminUser
+      tags: [admin]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: user detail
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminUserDetail" }
+        "404": { description: not found }
   /admin/users/{id}/status:
     patch:
       operationId: updateUserStatus
       tags: [admin]
-      summary: Freeze or activate a user
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
+        - { name: id, in: path, required: true, schema: { type: integer } }
       requestBody:
         required: true
         content:
           application/json:
-            schema:
-              $ref: "#/components/schemas/UserStatusUpdate"
+            schema: { $ref: "#/components/schemas/UserStatusUpdate" }
       responses:
         "200":
-          description: Updated
+          description: updated
           content:
             application/json:
-              schema:
-                $ref: "#/components/schemas/UserWithWallet"
-
-  /admin/users/{id}/adjust-balance:
-    post:
-      operationId: adjustUserBalance
-      tags: [admin]
-      summary: Manually adjust a user's wallet balance
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/BalanceAdjustment"
-      responses:
-        "200":
-          description: Updated
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/UserWithWallet"
-
+              schema: { $ref: "#/components/schemas/AdminUser" }
   /admin/settings:
     get:
-      operationId: getPriceSettings
+      operationId: getSettings
       tags: [admin]
-      summary: Get price engine settings
       responses:
         "200":
-          description: Settings
+          description: settings
           content:
             application/json:
-              schema:
-                $ref: "#/components/schemas/PriceSettings"
+              schema: { $ref: "#/components/schemas/AdminSettings" }
     put:
-      operationId: updatePriceSettings
+      operationId: updateSettings
       tags: [admin]
-      summary: Update price engine settings
       requestBody:
         required: true
         content:
           application/json:
-            schema:
-              $ref: "#/components/schemas/PriceSettingsUpdate"
+            schema: { $ref: "#/components/schemas/AdminSettingsUpdate" }
       responses:
         "200":
-          description: Updated
+          description: updated
           content:
             application/json:
-              schema:
-                $ref: "#/components/schemas/PriceSettings"
-
-  /admin/transactions:
+              schema: { $ref: "#/components/schemas/AdminSettings" }
+  /admin/activity-log:
     get:
-      operationId: listAllTransactions
+      operationId: listActivityLog
       tags: [admin]
-      summary: All transactions across users
       responses:
         "200":
-          description: Transactions
+          description: log
           content:
             application/json:
               schema:
                 type: array
-                items:
-                  $ref: "#/components/schemas/AdminTransaction"
-
-  /admin/transactions/{id}/approve:
-    post:
-      operationId: approveTransaction
-      tags: [admin]
-      summary: Approve a pending deposit/withdrawal
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      responses:
-        "200":
-          description: Approved
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AdminTransaction"
-
-  /admin/transactions/{id}/reject:
-    post:
-      operationId: rejectTransaction
-      tags: [admin]
-      summary: Reject a pending deposit/withdrawal
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-      responses:
-        "200":
-          description: Rejected
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/AdminTransaction"
+                items: { $ref: "#/components/schemas/ActivityLogEntry" }
 
 components:
   schemas:
-    AdminLoginInput:
+    HealthStatus:
       type: object
-      required: [email, password]
+      required: [status]
       properties:
-        email: { type: string }
-        password: { type: string }
-
-    AdminSession:
-      type: object
-      required: [id, name, email]
-      properties:
-        id: { type: integer }
-        name: { type: string }
-        email: { type: string }
-
-    AdminLogoutResult:
+        status: { type: string }
+    OkResult:
       type: object
       required: [ok]
       properties:
@@ -542,16 +350,14 @@ components:
       required: [name, phone, password]
       properties:
         name: { type: string, minLength: 2 }
-        phone: { type: string, description: "Libyan mobile, e.g. 0911234567 or +218911234567" }
+        phone: { type: string }
         password: { type: string, minLength: 8 }
-
     UserLoginInput:
       type: object
       required: [phone, password]
       properties:
         phone: { type: string }
         password: { type: string }
-
     UserSession:
       type: object
       required: [id, name, phone, status]
@@ -563,198 +369,190 @@ components:
           type: string
           enum: [active, frozen]
 
-    HealthStatus:
+    AdminLoginInput:
       type: object
-      required: [status]
+      required: [email, password]
       properties:
-        status: { type: string }
-
-    User:
+        email: { type: string }
+        password: { type: string }
+    AdminSession:
       type: object
-      required: [id, name, phone, status, createdAt]
+      required: [id, name, email]
       properties:
         id: { type: integer }
         name: { type: string }
-        phone: { type: string }
-        status:
-          type: string
-          enum: [active, frozen]
-        createdAt: { type: string, format: date-time }
-
-    Wallet:
-      type: object
-      required: [lydBalance, usdtBalance]
-      properties:
-        lydBalance: { type: number }
-        usdtBalance: { type: number }
-
-    Account:
-      type: object
-      required: [user, wallet]
-      properties:
-        user:
-          $ref: "#/components/schemas/User"
-        wallet:
-          $ref: "#/components/schemas/Wallet"
+        email: { type: string }
 
     MarketPrice:
       type: object
       required: [buyPrice, sellPrice, source, updatedAt]
       properties:
-        buyPrice: { type: number, description: "Price user pays per 1 USDT (LYD)" }
-        sellPrice: { type: number, description: "Price user receives per 1 USDT (LYD)" }
+        buyPrice: { type: number }
+        sellPrice: { type: number }
         source: { type: string }
         updatedAt: { type: string, format: date-time }
 
-    PriceTick:
+    PublicSettings:
       type: object
-      required: [timestamp, buyPrice, sellPrice]
+      required:
+        [
+          buyEnabled,
+          sellEnabled,
+          paymentMethodsBuy,
+          paymentMethodsSell,
+          minOrderLyd,
+          maxOrderLyd,
+          usdtDepositAddress,
+          bankInstructions,
+          buyPrice,
+          sellPrice,
+        ]
       properties:
-        timestamp: { type: string, format: date-time }
+        buyEnabled: { type: boolean }
+        sellEnabled: { type: boolean }
+        paymentMethodsBuy:
+          type: array
+          items: { type: string }
+        paymentMethodsSell:
+          type: array
+          items: { type: string }
+        minOrderLyd: { type: number }
+        maxOrderLyd: { type: number }
+        usdtDepositAddress: { type: string }
+        bankInstructions: { type: string }
         buyPrice: { type: number }
         sellPrice: { type: number }
 
-    TradeInput:
+    UploadInput:
       type: object
-      required: [mode, amount]
+      required: [filename, mimeType, dataB64]
       properties:
-        mode:
-          type: string
-          enum: [lyd, usdt]
-          description: Whether the input amount is in LYD or USDT
-        amount:
-          type: number
-          description: Amount in the chosen currency
+        filename: { type: string, maxLength: 200 }
+        mimeType: { type: string, maxLength: 100 }
+        dataB64: { type: string, description: "Base64-encoded file bytes (max ~6MB)" }
 
-    QuoteInput:
+    Attachment:
       type: object
-      required: [side, mode, amount]
-      properties:
-        side:
-          type: string
-          enum: [buy, sell]
-        mode:
-          type: string
-          enum: [lyd, usdt]
-        amount: { type: number }
-
-    TradeQuote:
-      type: object
-      required: [side, lydAmount, usdtAmount, rate]
-      properties:
-        side:
-          type: string
-          enum: [buy, sell]
-        lydAmount: { type: number }
-        usdtAmount: { type: number }
-        rate: { type: number, description: "Effective LYD per 1 USDT" }
-
-    Transaction:
-      type: object
-      required: [id, type, status, amountLyd, amountUsdt, rate, createdAt]
+      required: [id, filename, mimeType, sizeBytes, url]
       properties:
         id: { type: integer }
+        filename: { type: string }
+        mimeType: { type: string }
+        sizeBytes: { type: integer }
+        url: { type: string, description: "Relative URL to fetch the file" }
+
+    CreateOrderInput:
+      type: object
+      required: [type, paymentMethod]
+      properties:
         type:
           type: string
-          enum: [buy, sell, deposit, withdraw]
+          enum: [buy, sell]
+        amountLyd: { type: number, description: "For BUY orders: how much LYD the user is paying" }
+        amountUsdt: { type: number, description: "For SELL orders: how much USDT the user is sending" }
+        paymentMethod: { type: string }
+        proofAttachmentId: { type: integer, description: "Required for BUY orders" }
+        bankName: { type: string }
+        bankAccountName: { type: string }
+        bankAccountNumber: { type: string }
+        bankIban: { type: string }
+        bankPhone: { type: string }
+        bankProofAttachmentId: { type: integer }
+        cryptoTxHash: { type: string }
+        notes: { type: string }
+
+    Order:
+      type: object
+      required:
+        [id, orderCode, type, status, amountLyd, amountUsdt, rate, paymentMethod, createdAt, updatedAt]
+      properties:
+        id: { type: integer }
+        orderCode: { type: string }
+        type:
+          type: string
+          enum: [buy, sell]
         status:
           type: string
-          enum: [pending, completed, rejected]
+          enum: [pending, processing, completed, rejected]
         amountLyd: { type: number }
         amountUsdt: { type: number }
         rate: { type: number }
-        method: { type: ["string", "null"] }
-        reference: { type: ["string", "null"] }
+        paymentMethod: { type: string }
+        proofUrl: { type: ["string", "null"] }
+        bankName: { type: ["string", "null"] }
+        bankAccountName: { type: ["string", "null"] }
+        bankAccountNumber: { type: ["string", "null"] }
+        bankIban: { type: ["string", "null"] }
+        bankPhone: { type: ["string", "null"] }
+        bankProofUrl: { type: ["string", "null"] }
+        cryptoTxHash: { type: ["string", "null"] }
+        notes: { type: ["string", "null"] }
+        rejectionReason: { type: ["string", "null"] }
         createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
 
-    AdminTransaction:
+    AdminOrder:
+      allOf:
+        - $ref: "#/components/schemas/Order"
+        - type: object
+          required: [userId, userName, userPhone]
+          properties:
+            userId: { type: integer }
+            userName: { type: string }
+            userPhone: { type: string }
+
+    AdminOrderDetail:
+      allOf:
+        - $ref: "#/components/schemas/AdminOrder"
+        - type: object
+          properties:
+            ipAddress: { type: ["string", "null"] }
+            userAgent: { type: ["string", "null"] }
+            processedByAdminId: { type: ["integer", "null"] }
+            processedByAdminName: { type: ["string", "null"] }
+            processedAt: { type: ["string", "null"], format: date-time }
+
+    OrderStatusUpdate:
       type: object
-      required: [id, userId, userName, type, status, amountLyd, amountUsdt, rate, createdAt]
+      required: [status]
       properties:
-        id: { type: integer }
-        userId: { type: integer }
-        userName: { type: string }
-        type:
-          type: string
-          enum: [buy, sell, deposit, withdraw]
         status:
           type: string
-          enum: [pending, completed, rejected]
-        amountLyd: { type: number }
-        amountUsdt: { type: number }
-        rate: { type: number }
-        method: { type: ["string", "null"] }
-        reference: { type: ["string", "null"] }
-        createdAt: { type: string, format: date-time }
-
-    DepositInput:
-      type: object
-      required: [currency, amount, method]
-      properties:
-        currency:
-          type: string
-          enum: [lyd, usdt]
-        amount: { type: number }
-        method:
-          type: string
-          enum: [bank_transfer, cash, trc20]
-        reference: { type: string }
-
-    WithdrawalInput:
-      type: object
-      required: [currency, amount, method, destination]
-      properties:
-        currency:
-          type: string
-          enum: [lyd, usdt]
-        amount: { type: number }
-        method:
-          type: string
-          enum: [bank_transfer, cash, trc20]
-        destination: { type: string }
-
-    DashboardSummary:
-      type: object
-      required: [wallet, totalValueLyd, todayChangePercent, recentTransactions, history]
-      properties:
-        wallet:
-          $ref: "#/components/schemas/Wallet"
-        totalValueLyd: { type: number }
-        todayChangePercent: { type: number }
-        recentTransactions:
-          type: array
-          items:
-            $ref: "#/components/schemas/Transaction"
-        history:
-          type: array
-          items:
-            $ref: "#/components/schemas/PriceTick"
+          enum: [processing, completed, rejected]
+        rejectionReason: { type: string }
 
     AdminStats:
       type: object
-      required: [totalUsers, activeUsers, totalVolumeLyd24h, totalVolumeUsdt24h, profitLyd24h, profitLydAllTime, pendingTransactions, totalTrades24h]
+      required:
+        [
+          totalUsers,
+          activeUsers,
+          ordersToday,
+          buyOrdersToday,
+          sellOrdersToday,
+          pendingOrders,
+          processingOrders,
+          completedOrders,
+          rejectedOrders,
+          volumeLyd24h,
+          volumeUsdt24h,
+        ]
       properties:
         totalUsers: { type: integer }
         activeUsers: { type: integer }
-        totalVolumeLyd24h: { type: number }
-        totalVolumeUsdt24h: { type: number }
-        profitLyd24h: { type: number }
-        profitLydAllTime: { type: number }
-        pendingTransactions: { type: integer }
-        totalTrades24h: { type: integer }
+        ordersToday: { type: integer }
+        buyOrdersToday: { type: integer }
+        sellOrdersToday: { type: integer }
+        pendingOrders: { type: integer }
+        processingOrders: { type: integer }
+        completedOrders: { type: integer }
+        rejectedOrders: { type: integer }
+        volumeLyd24h: { type: number }
+        volumeUsdt24h: { type: number }
 
-    VolumePoint:
+    AdminUser:
       type: object
-      required: [date, volumeLyd, profitLyd, trades]
-      properties:
-        date: { type: string }
-        volumeLyd: { type: number }
-        profitLyd: { type: number }
-        trades: { type: integer }
-
-    UserWithWallet:
-      type: object
-      required: [id, name, phone, status, createdAt, wallet]
+      required: [id, name, phone, status, createdAt, totalOrders, completedOrders, totalVolumeLyd]
       properties:
         id: { type: integer }
         name: { type: string }
@@ -763,8 +561,19 @@ components:
           type: string
           enum: [active, frozen]
         createdAt: { type: string, format: date-time }
-        wallet:
-          $ref: "#/components/schemas/Wallet"
+        totalOrders: { type: integer }
+        completedOrders: { type: integer }
+        totalVolumeLyd: { type: number }
+
+    AdminUserDetail:
+      allOf:
+        - $ref: "#/components/schemas/AdminUser"
+        - type: object
+          required: [orders]
+          properties:
+            orders:
+              type: array
+              items: { $ref: "#/components/schemas/Order" }
 
     UserStatusUpdate:
       type: object
@@ -774,19 +583,27 @@ components:
           type: string
           enum: [active, frozen]
 
-    BalanceAdjustment:
+    AdminSettings:
       type: object
-      required: [currency, delta, reason]
-      properties:
-        currency:
-          type: string
-          enum: [lyd, usdt]
-        delta: { type: number, description: "Positive credit, negative debit" }
-        reason: { type: string }
-
-    PriceSettings:
-      type: object
-      required: [autoPricing, source, floosApiUrl, intervalSeconds, buyMarginPercent, sellMarginPercent, usdtDepositAddress, dailyTradeLimitLyd, updatedAt]
+      required:
+        [
+          autoPricing,
+          source,
+          floosApiUrl,
+          intervalSeconds,
+          buyMarginPercent,
+          sellMarginPercent,
+          manualPrice,
+          usdtDepositAddress,
+          buyEnabled,
+          sellEnabled,
+          paymentMethodsBuy,
+          paymentMethodsSell,
+          minOrderLyd,
+          maxOrderLyd,
+          bankInstructions,
+          updatedAt,
+        ]
       properties:
         autoPricing: { type: boolean }
         source:
@@ -798,10 +615,16 @@ components:
         sellMarginPercent: { type: number }
         manualPrice: { type: ["number", "null"] }
         usdtDepositAddress: { type: string }
-        dailyTradeLimitLyd: { type: number }
+        buyEnabled: { type: boolean }
+        sellEnabled: { type: boolean }
+        paymentMethodsBuy: { type: string }
+        paymentMethodsSell: { type: string }
+        minOrderLyd: { type: number }
+        maxOrderLyd: { type: number }
+        bankInstructions: { type: string }
         updatedAt: { type: string, format: date-time }
 
-    PriceSettingsUpdate:
+    AdminSettingsUpdate:
       type: object
       properties:
         autoPricing: { type: boolean }
@@ -814,10 +637,23 @@ components:
         sellMarginPercent: { type: number }
         manualPrice: { type: ["number", "null"] }
         usdtDepositAddress: { type: string }
-        dailyTradeLimitLyd: { type: number }
+        buyEnabled: { type: boolean }
+        sellEnabled: { type: boolean }
+        paymentMethodsBuy: { type: string }
+        paymentMethodsSell: { type: string }
+        minOrderLyd: { type: number }
+        maxOrderLyd: { type: number }
+        bankInstructions: { type: string }
 
-    PublicSettings:
+    ActivityLogEntry:
       type: object
-      required: [usdtDepositAddress]
+      required: [id, adminUserId, adminName, action, targetType, createdAt]
       properties:
-        usdtDepositAddress: { type: string }
+        id: { type: integer }
+        adminUserId: { type: integer }
+        adminName: { type: string }
+        action: { type: string }
+        targetType: { type: string }
+        targetId: { type: ["integer", "null"] }
+        details: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }

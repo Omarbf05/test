@@ -1,160 +1,329 @@
 import { Router, type IRouter } from "express";
-import { db, usersTable, walletsTable, transactionsTable } from "@workspace/db";
-import { and, desc, eq, gte, sql } from "drizzle-orm";
+import { db, usersTable, ordersTable, activityLogTable } from "@workspace/db";
+import { and, desc, eq, gte, ilike, or, sql } from "drizzle-orm";
 import {
   GetAdminStatsResponse,
-  GetAdminVolumeSeriesResponse,
+  ListAdminOrdersQueryParams,
+  ListAdminOrdersResponse,
+  GetAdminOrderParams,
+  GetAdminOrderResponse,
+  UpdateOrderStatusParams,
+  UpdateOrderStatusBody,
+  UpdateOrderStatusResponse,
   ListUsersResponse,
-  UpdateUserStatusBody,
+  GetAdminUserParams,
+  GetAdminUserResponse,
   UpdateUserStatusParams,
+  UpdateUserStatusBody,
   UpdateUserStatusResponse,
-  AdjustUserBalanceBody,
-  AdjustUserBalanceParams,
-  AdjustUserBalanceResponse,
-  GetPriceSettingsResponse,
-  UpdatePriceSettingsBody,
-  UpdatePriceSettingsResponse,
-  ListAllTransactionsResponse,
-  ApproveTransactionParams,
-  ApproveTransactionResponse,
-  RejectTransactionParams,
-  RejectTransactionResponse,
+  GetSettingsResponse,
+  UpdateSettingsBody,
+  UpdateSettingsResponse,
+  ListActivityLogResponse,
 } from "@workspace/api-zod";
 import { getOrCreateSettings, updateSettings } from "../lib/priceEngine";
+import { serializeOrder, attachmentUrl } from "../lib/orders";
+import { getSessionAdminId } from "../lib/auth";
 
 const router: IRouter = Router();
 
+async function logAction(
+  adminUserId: number,
+  action: string,
+  targetType: string,
+  targetId: number | null,
+  details?: string,
+): Promise<void> {
+  await db.insert(activityLogTable).values({
+    adminUserId,
+    action,
+    targetType,
+    targetId,
+    details: details ?? null,
+  });
+}
+
+// ---------------- Stats ----------------
+
 router.get("/admin/stats", async (_req, res): Promise<void> => {
   const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
-  const allUsers = await db.select().from(usersTable);
+  const startOfDay = new Date();
+  startOfDay.setHours(0, 0, 0, 0);
+
+  const allUsers = await db.select().from(usersTable).where(eq(usersTable.role, "user"));
   const totalUsers = allUsers.length;
   const activeUsers = allUsers.filter((u) => u.status === "active").length;
 
-  const last24 = await db
+  const todayRows = await db
     .select()
-    .from(transactionsTable)
-    .where(gte(transactionsTable.createdAt, dayAgo));
+    .from(ordersTable)
+    .where(gte(ordersTable.createdAt, startOfDay));
+  const ordersToday = todayRows.length;
+  const buyOrdersToday = todayRows.filter((o) => o.type === "buy").length;
+  const sellOrdersToday = todayRows.filter((o) => o.type === "sell").length;
 
-  const trades24 = last24.filter((t) => t.type === "buy" || t.type === "sell");
-  const totalVolumeLyd24h = trades24.reduce((s, t) => s + Number(t.amountLyd), 0);
-  const totalVolumeUsdt24h = trades24.reduce((s, t) => s + Number(t.amountUsdt), 0);
-  const profitLyd24h = trades24.reduce((s, t) => s + Number(t.marginLyd), 0);
+  const allOrders = await db.select().from(ordersTable);
+  const pendingOrders = allOrders.filter((o) => o.status === "pending").length;
+  const processingOrders = allOrders.filter((o) => o.status === "processing").length;
+  const completedOrders = allOrders.filter((o) => o.status === "completed").length;
+  const rejectedOrders = allOrders.filter((o) => o.status === "rejected").length;
 
-  const allTrades = await db
-    .select()
-    .from(transactionsTable)
-    .where(sql`${transactionsTable.type} in ('buy','sell')`);
-  const profitLydAllTime = allTrades.reduce((s, t) => s + Number(t.marginLyd), 0);
-
-  const pendingRows = await db
-    .select()
-    .from(transactionsTable)
-    .where(eq(transactionsTable.status, "pending"));
+  const last24 = allOrders.filter(
+    (o) => o.status === "completed" && o.createdAt >= dayAgo,
+  );
+  const volumeLyd24h = last24.reduce((s, o) => s + Number(o.amountLyd), 0);
+  const volumeUsdt24h = last24.reduce((s, o) => s + Number(o.amountUsdt), 0);
 
   res.json(
     GetAdminStatsResponse.parse({
       totalUsers,
       activeUsers,
-      totalVolumeLyd24h: Math.round(totalVolumeLyd24h * 100) / 100,
-      totalVolumeUsdt24h: Math.round(totalVolumeUsdt24h * 100) / 100,
-      profitLyd24h: Math.round(profitLyd24h * 100) / 100,
-      profitLydAllTime: Math.round(profitLydAllTime * 100) / 100,
-      pendingTransactions: pendingRows.length,
-      totalTrades24h: trades24.length,
+      ordersToday,
+      buyOrdersToday,
+      sellOrdersToday,
+      pendingOrders,
+      processingOrders,
+      completedOrders,
+      rejectedOrders,
+      volumeLyd24h: Math.round(volumeLyd24h * 100) / 100,
+      volumeUsdt24h: Math.round(volumeUsdt24h * 100) / 100,
     }),
   );
 });
 
-router.get("/admin/volume-series", async (_req, res): Promise<void> => {
-  const days = 14;
-  const start = new Date();
-  start.setUTCHours(0, 0, 0, 0);
-  start.setUTCDate(start.getUTCDate() - (days - 1));
+// ---------------- Orders ----------------
 
-  const rows = await db
-    .select()
-    .from(transactionsTable)
-    .where(
-      and(
-        gte(transactionsTable.createdAt, start),
-        sql`${transactionsTable.type} in ('buy','sell')`,
-      ),
+function adminOrderRow(o: typeof ordersTable.$inferSelect, user: { name: string; phone: string }) {
+  return {
+    ...serializeOrder(o),
+    userId: o.userId,
+    userName: user.name,
+    userPhone: user.phone,
+  };
+}
+
+router.get("/admin/orders", async (req, res): Promise<void> => {
+  const q = ListAdminOrdersQueryParams.safeParse(req.query);
+  if (!q.success) {
+    res.status(400).json({ error: q.error.message });
+    return;
+  }
+  const filters = [];
+  if (q.data.status) filters.push(eq(ordersTable.status, q.data.status as "pending"));
+  if (q.data.type) filters.push(eq(ordersTable.type, q.data.type as "buy"));
+  if (q.data.q) {
+    const term = `%${q.data.q}%`;
+    filters.push(
+      or(
+        ilike(ordersTable.orderCode, term),
+        ilike(usersTable.name, term),
+        ilike(usersTable.phone, term),
+      )!,
     );
-
-  const buckets = new Map<string, { volumeLyd: number; profitLyd: number; trades: number }>();
-  for (let i = 0; i < days; i++) {
-    const d = new Date(start);
-    d.setUTCDate(start.getUTCDate() + i);
-    buckets.set(d.toISOString().slice(0, 10), { volumeLyd: 0, profitLyd: 0, trades: 0 });
   }
-  for (const r of rows) {
-    const key = r.createdAt.toISOString().slice(0, 10);
-    const b = buckets.get(key);
-    if (!b) continue;
-    b.volumeLyd += Number(r.amountLyd);
-    b.profitLyd += Number(r.marginLyd);
-    b.trades += 1;
-  }
+  const rows = await db
+    .select({
+      o: ordersTable,
+      uName: usersTable.name,
+      uPhone: usersTable.phone,
+    })
+    .from(ordersTable)
+    .leftJoin(usersTable, eq(usersTable.id, ordersTable.userId))
+    .where(filters.length ? and(...filters) : undefined)
+    .orderBy(desc(ordersTable.createdAt))
+    .limit(500);
 
   res.json(
-    GetAdminVolumeSeriesResponse.parse(
-      [...buckets.entries()].map(([date, b]) => ({
-        date,
-        volumeLyd: Math.round(b.volumeLyd * 100) / 100,
-        profitLyd: Math.round(b.profitLyd * 100) / 100,
-        trades: b.trades,
-      })),
+    ListAdminOrdersResponse.parse(
+      rows.map((r) =>
+        adminOrderRow(r.o, { name: r.uName ?? "—", phone: r.uPhone ?? "—" }),
+      ),
     ),
   );
 });
 
-router.get("/admin/users", async (_req, res): Promise<void> => {
-  const rows = await db
+router.get("/admin/orders/:id", async (req, res): Promise<void> => {
+  const params = GetAdminOrderParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  const [r] = await db
     .select({
-      id: usersTable.id,
-      name: usersTable.name,
-      phone: usersTable.phone,
-      status: usersTable.status,
-      createdAt: usersTable.createdAt,
-      lyd: walletsTable.lydBalance,
-      usdt: walletsTable.usdtBalance,
+      o: ordersTable,
+      uName: usersTable.name,
+      uPhone: usersTable.phone,
     })
+    .from(ordersTable)
+    .leftJoin(usersTable, eq(usersTable.id, ordersTable.userId))
+    .where(eq(ordersTable.id, params.data.id));
+  if (!r) {
+    res.status(404).json({ error: "غير موجود" });
+    return;
+  }
+  let processedByAdminName: string | null = null;
+  if (r.o.processedByAdminId) {
+    const [admin] = await db
+      .select()
+      .from(usersTable)
+      .where(eq(usersTable.id, r.o.processedByAdminId));
+    processedByAdminName = admin?.name ?? null;
+  }
+  res.json(
+    GetAdminOrderResponse.parse({
+      ...adminOrderRow(r.o, { name: r.uName ?? "—", phone: r.uPhone ?? "—" }),
+      ipAddress: r.o.ipAddress,
+      userAgent: r.o.userAgent,
+      processedByAdminId: r.o.processedByAdminId,
+      processedByAdminName,
+      processedAt: r.o.processedAt ? r.o.processedAt.toISOString() : null,
+    }),
+  );
+});
+
+// Allowed transitions: pending→{processing,completed,rejected};
+// processing→{completed,rejected}; terminal states (completed,rejected) are locked.
+const ALLOWED_TRANSITIONS: Record<string, ReadonlyArray<string>> = {
+  pending: ["processing", "completed", "rejected"],
+  processing: ["completed", "rejected"],
+  completed: [],
+  rejected: [],
+};
+
+router.patch("/admin/orders/:id/status", async (req, res): Promise<void> => {
+  const params = UpdateOrderStatusParams.safeParse(req.params);
+  const body = UpdateOrderStatusBody.safeParse(req.body);
+  if (!params.success || !body.success) {
+    res.status(400).json({ error: "Invalid request" });
+    return;
+  }
+  const adminId = getSessionAdminId(req);
+  const target = body.data.status;
+  const reason = body.data.rejectionReason?.trim();
+  if (target === "rejected" && !reason) {
+    res.status(400).json({ error: "سبب الرفض مطلوب" });
+    return;
+  }
+
+  type TxResult =
+    | { kind: "missing" }
+    | { kind: "conflict"; from: string }
+    | { kind: "ok"; row: typeof ordersTable.$inferSelect };
+
+  const result: TxResult = await db.transaction(async (tx) => {
+    const [current] = await tx
+      .select()
+      .from(ordersTable)
+      .where(eq(ordersTable.id, params.data.id))
+      .for("update");
+    if (!current) return { kind: "missing" };
+    const allowed = ALLOWED_TRANSITIONS[current.status] ?? [];
+    if (!allowed.includes(target)) return { kind: "conflict", from: current.status };
+    const [next] = await tx
+      .update(ordersTable)
+      .set({
+        status: target,
+        rejectionReason: target === "rejected" ? reason ?? null : null,
+        processedByAdminId: adminId,
+        processedAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .where(eq(ordersTable.id, current.id))
+      .returning();
+    return { kind: "ok", row: next! };
+  });
+
+  if (result.kind === "missing") {
+    res.status(404).json({ error: "غير موجود" });
+    return;
+  }
+  if (result.kind === "conflict") {
+    res.status(409).json({
+      error: `لا يمكن نقل الطلب من حالة ${result.from} إلى ${target}`,
+    });
+    return;
+  }
+  const next = result.row;
+  await logAction(adminId, `order_${target}`, "order", next.id, next.orderCode);
+  const [u] = await db.select().from(usersTable).where(eq(usersTable.id, next.userId));
+  res.json(
+    UpdateOrderStatusResponse.parse(
+      adminOrderRow(next, { name: u?.name ?? "—", phone: u?.phone ?? "—" }),
+    ),
+  );
+});
+
+// ---------------- Users ----------------
+
+router.get("/admin/users", async (_req, res): Promise<void> => {
+  const users = await db
+    .select()
     .from(usersTable)
-    .leftJoin(walletsTable, eq(walletsTable.userId, usersTable.id))
+    .where(eq(usersTable.role, "user"))
     .orderBy(desc(usersTable.createdAt));
+
+  const stats = await db
+    .select({
+      userId: ordersTable.userId,
+      total: sql<number>`count(*)::int`,
+      completed: sql<number>`sum(case when ${ordersTable.status} = 'completed' then 1 else 0 end)::int`,
+      volume: sql<number>`coalesce(sum(case when ${ordersTable.status} = 'completed' then ${ordersTable.amountLyd} else 0 end), 0)::float`,
+    })
+    .from(ordersTable)
+    .groupBy(ordersTable.userId);
+  const byUser = new Map(stats.map((s) => [s.userId, s]));
 
   res.json(
     ListUsersResponse.parse(
-      rows.map((r) => ({
-        id: r.id,
-        name: r.name,
-        phone: r.phone,
-        status: r.status,
-        createdAt: r.createdAt.toISOString(),
-        wallet: {
-          lydBalance: Number(r.lyd ?? 0),
-          usdtBalance: Number(r.usdt ?? 0),
-        },
-      })),
+      users.map((u) => {
+        const s = byUser.get(u.id);
+        return {
+          id: u.id,
+          name: u.name,
+          phone: u.phone,
+          status: u.status,
+          createdAt: u.createdAt.toISOString(),
+          totalOrders: s?.total ?? 0,
+          completedOrders: s?.completed ?? 0,
+          totalVolumeLyd: Math.round((s?.volume ?? 0) * 100) / 100,
+        };
+      }),
     ),
   );
 });
 
-async function userWithWallet(id: number) {
-  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, id));
-  const [wallet] = await db.select().from(walletsTable).where(eq(walletsTable.userId, id));
-  return {
-    id: user.id,
-    name: user.name,
-    phone: user.phone,
-    status: user.status,
-    createdAt: user.createdAt.toISOString(),
-    wallet: {
-      lydBalance: Number(wallet?.lydBalance ?? 0),
-      usdtBalance: Number(wallet?.usdtBalance ?? 0),
-    },
-  };
-}
+router.get("/admin/users/:id", async (req, res): Promise<void> => {
+  const params = GetAdminUserParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  const [u] = await db.select().from(usersTable).where(eq(usersTable.id, params.data.id));
+  if (!u || u.role !== "user") {
+    res.status(404).json({ error: "غير موجود" });
+    return;
+  }
+  const orders = await db
+    .select()
+    .from(ordersTable)
+    .where(eq(ordersTable.userId, u.id))
+    .orderBy(desc(ordersTable.createdAt));
+  const completed = orders.filter((o) => o.status === "completed");
+  const totalVolumeLyd = completed.reduce((s, o) => s + Number(o.amountLyd), 0);
+  res.json(
+    GetAdminUserResponse.parse({
+      id: u.id,
+      name: u.name,
+      phone: u.phone,
+      status: u.status,
+      createdAt: u.createdAt.toISOString(),
+      totalOrders: orders.length,
+      completedOrders: completed.length,
+      totalVolumeLyd: Math.round(totalVolumeLyd * 100) / 100,
+      orders: orders.map(serializeOrder),
+    }),
+  );
+});
 
 router.patch("/admin/users/:id/status", async (req, res): Promise<void> => {
   const params = UpdateUserStatusParams.safeParse(req.params);
@@ -163,43 +332,34 @@ router.patch("/admin/users/:id/status", async (req, res): Promise<void> => {
     res.status(400).json({ error: "Invalid request" });
     return;
   }
+  const adminId = getSessionAdminId(req);
   await db
     .update(usersTable)
     .set({ status: body.data.status })
     .where(eq(usersTable.id, params.data.id));
-  res.json(UpdateUserStatusResponse.parse(await userWithWallet(params.data.id)));
+  await logAction(adminId, `user_${body.data.status}`, "user", params.data.id);
+
+  const orders = await db
+    .select()
+    .from(ordersTable)
+    .where(eq(ordersTable.userId, params.data.id));
+  const completed = orders.filter((o) => o.status === "completed");
+  const [u] = await db.select().from(usersTable).where(eq(usersTable.id, params.data.id));
+  res.json(
+    UpdateUserStatusResponse.parse({
+      id: u.id,
+      name: u.name,
+      phone: u.phone,
+      status: u.status,
+      createdAt: u.createdAt.toISOString(),
+      totalOrders: orders.length,
+      completedOrders: completed.length,
+      totalVolumeLyd: Math.round(completed.reduce((s, o) => s + Number(o.amountLyd), 0) * 100) / 100,
+    }),
+  );
 });
 
-router.post("/admin/users/:id/adjust-balance", async (req, res): Promise<void> => {
-  const params = AdjustUserBalanceParams.safeParse(req.params);
-  const body = AdjustUserBalanceBody.safeParse(req.body);
-  if (!params.success || !body.success) {
-    res.status(400).json({ error: "Invalid request" });
-    return;
-  }
-  const [wallet] = await db
-    .select()
-    .from(walletsTable)
-    .where(eq(walletsTable.userId, params.data.id));
-  if (!wallet) {
-    await db.insert(walletsTable).values({ userId: params.data.id });
-  }
-  const current = wallet
-    ? body.data.currency === "lyd"
-      ? Number(wallet.lydBalance)
-      : Number(wallet.usdtBalance)
-    : 0;
-  const next = Math.max(0, current + body.data.delta);
-  const set =
-    body.data.currency === "lyd"
-      ? { lydBalance: next.toString(), updatedAt: new Date() }
-      : { usdtBalance: next.toString(), updatedAt: new Date() };
-  await db
-    .update(walletsTable)
-    .set(set)
-    .where(eq(walletsTable.userId, params.data.id));
-  res.json(AdjustUserBalanceResponse.parse(await userWithWallet(params.data.id)));
-});
+// ---------------- Settings ----------------
 
 function settingsToResponse(s: Awaited<ReturnType<typeof getOrCreateSettings>>) {
   return {
@@ -211,185 +371,88 @@ function settingsToResponse(s: Awaited<ReturnType<typeof getOrCreateSettings>>) 
     sellMarginPercent: Number(s.sellMarginPercent),
     manualPrice: s.manualPrice == null ? null : Number(s.manualPrice),
     usdtDepositAddress: s.usdtDepositAddress ?? "",
-    dailyTradeLimitLyd: Number(s.dailyTradeLimitLyd),
+    buyEnabled: s.buyEnabled,
+    sellEnabled: s.sellEnabled,
+    paymentMethodsBuy: s.paymentMethodsBuy,
+    paymentMethodsSell: s.paymentMethodsSell,
+    minOrderLyd: Number(s.minOrderLyd),
+    maxOrderLyd: Number(s.maxOrderLyd),
+    bankInstructions: s.bankInstructions ?? "",
     updatedAt: s.updatedAt.toISOString(),
   };
 }
 
 router.get("/admin/settings", async (_req, res): Promise<void> => {
   const s = await getOrCreateSettings();
-  res.json(GetPriceSettingsResponse.parse(settingsToResponse(s)));
+  res.json(GetSettingsResponse.parse(settingsToResponse(s)));
 });
 
 router.put("/admin/settings", async (req, res): Promise<void> => {
-  const body = UpdatePriceSettingsBody.safeParse(req.body);
+  const body = UpdateSettingsBody.safeParse(req.body);
   if (!body.success) {
     res.status(400).json({ error: body.error.message });
     return;
   }
+  const adminId = getSessionAdminId(req);
   const patch: Record<string, unknown> = {};
-  if (body.data.autoPricing !== undefined) patch.autoPricing = body.data.autoPricing;
-  if (body.data.source !== undefined) patch.source = body.data.source;
-  if (body.data.floosApiUrl !== undefined) patch.floosApiUrl = body.data.floosApiUrl;
-  if (body.data.intervalSeconds !== undefined) patch.intervalSeconds = body.data.intervalSeconds;
-  if (body.data.buyMarginPercent !== undefined)
-    patch.buyMarginPercent = body.data.buyMarginPercent.toString();
-  if (body.data.sellMarginPercent !== undefined)
-    patch.sellMarginPercent = body.data.sellMarginPercent.toString();
-  if (body.data.manualPrice !== undefined)
-    patch.manualPrice = body.data.manualPrice == null ? null : body.data.manualPrice.toString();
-  if (body.data.usdtDepositAddress !== undefined)
-    patch.usdtDepositAddress = body.data.usdtDepositAddress.trim();
-  if (body.data.dailyTradeLimitLyd !== undefined)
-    patch.dailyTradeLimitLyd = body.data.dailyTradeLimitLyd.toString();
+  const d = body.data;
+  if (d.autoPricing !== undefined) patch.autoPricing = d.autoPricing;
+  if (d.source !== undefined) patch.source = d.source;
+  if (d.floosApiUrl !== undefined) patch.floosApiUrl = d.floosApiUrl;
+  if (d.intervalSeconds !== undefined) patch.intervalSeconds = d.intervalSeconds;
+  if (d.buyMarginPercent !== undefined) patch.buyMarginPercent = d.buyMarginPercent.toString();
+  if (d.sellMarginPercent !== undefined) patch.sellMarginPercent = d.sellMarginPercent.toString();
+  if (d.manualPrice !== undefined)
+    patch.manualPrice = d.manualPrice == null ? null : d.manualPrice.toString();
+  if (d.usdtDepositAddress !== undefined) patch.usdtDepositAddress = d.usdtDepositAddress.trim();
+  if (d.buyEnabled !== undefined) patch.buyEnabled = d.buyEnabled;
+  if (d.sellEnabled !== undefined) patch.sellEnabled = d.sellEnabled;
+  if (d.paymentMethodsBuy !== undefined) patch.paymentMethodsBuy = d.paymentMethodsBuy;
+  if (d.paymentMethodsSell !== undefined) patch.paymentMethodsSell = d.paymentMethodsSell;
+  if (d.minOrderLyd !== undefined) patch.minOrderLyd = d.minOrderLyd.toString();
+  if (d.maxOrderLyd !== undefined) patch.maxOrderLyd = d.maxOrderLyd.toString();
+  if (d.bankInstructions !== undefined) patch.bankInstructions = d.bankInstructions;
   const updated = await updateSettings(patch);
-  res.json(UpdatePriceSettingsResponse.parse(settingsToResponse(updated)));
+  await logAction(adminId, "settings_updated", "settings", null);
+  res.json(UpdateSettingsResponse.parse(settingsToResponse(updated)));
 });
 
-router.get("/admin/transactions", async (_req, res): Promise<void> => {
+// ---------------- Activity log ----------------
+
+router.get("/admin/activity-log", async (_req, res): Promise<void> => {
   const rows = await db
     .select({
-      id: transactionsTable.id,
-      userId: transactionsTable.userId,
-      userName: usersTable.name,
-      type: transactionsTable.type,
-      status: transactionsTable.status,
-      amountLyd: transactionsTable.amountLyd,
-      amountUsdt: transactionsTable.amountUsdt,
-      rate: transactionsTable.rate,
-      method: transactionsTable.method,
-      reference: transactionsTable.reference,
-      createdAt: transactionsTable.createdAt,
+      id: activityLogTable.id,
+      adminUserId: activityLogTable.adminUserId,
+      adminName: usersTable.name,
+      action: activityLogTable.action,
+      targetType: activityLogTable.targetType,
+      targetId: activityLogTable.targetId,
+      details: activityLogTable.details,
+      createdAt: activityLogTable.createdAt,
     })
-    .from(transactionsTable)
-    .leftJoin(usersTable, eq(usersTable.id, transactionsTable.userId))
-    .orderBy(desc(transactionsTable.createdAt));
+    .from(activityLogTable)
+    .leftJoin(usersTable, eq(usersTable.id, activityLogTable.adminUserId))
+    .orderBy(desc(activityLogTable.createdAt))
+    .limit(200);
 
   res.json(
-    ListAllTransactionsResponse.parse(
+    ListActivityLogResponse.parse(
       rows.map((r) => ({
         id: r.id,
-        userId: r.userId,
-        userName: r.userName ?? "—",
-        type: r.type,
-        status: r.status,
-        amountLyd: Number(r.amountLyd),
-        amountUsdt: Number(r.amountUsdt),
-        rate: Number(r.rate),
-        method: r.method,
-        reference: r.reference,
+        adminUserId: r.adminUserId,
+        adminName: r.adminName ?? "—",
+        action: r.action,
+        targetType: r.targetType,
+        targetId: r.targetId,
+        details: r.details,
         createdAt: r.createdAt.toISOString(),
       })),
     ),
   );
 });
 
-async function adminTxResponse(id: number) {
-  const [r] = await db
-    .select({
-      id: transactionsTable.id,
-      userId: transactionsTable.userId,
-      userName: usersTable.name,
-      type: transactionsTable.type,
-      status: transactionsTable.status,
-      amountLyd: transactionsTable.amountLyd,
-      amountUsdt: transactionsTable.amountUsdt,
-      rate: transactionsTable.rate,
-      method: transactionsTable.method,
-      reference: transactionsTable.reference,
-      createdAt: transactionsTable.createdAt,
-    })
-    .from(transactionsTable)
-    .leftJoin(usersTable, eq(usersTable.id, transactionsTable.userId))
-    .where(eq(transactionsTable.id, id));
-  return {
-    id: r.id,
-    userId: r.userId,
-    userName: r.userName ?? "—",
-    type: r.type,
-    status: r.status,
-    amountLyd: Number(r.amountLyd),
-    amountUsdt: Number(r.amountUsdt),
-    rate: Number(r.rate),
-    method: r.method,
-    reference: r.reference,
-    createdAt: r.createdAt.toISOString(),
-  };
-}
-
-router.post("/admin/transactions/:id/approve", async (req, res): Promise<void> => {
-  const params = ApproveTransactionParams.safeParse(req.params);
-  if (!params.success) {
-    res.status(400).json({ error: params.error.message });
-    return;
-  }
-  const id = params.data.id;
-  try {
-    await db.transaction(async (trx) => {
-      const [tx] = await trx
-        .select()
-        .from(transactionsTable)
-        .where(eq(transactionsTable.id, id))
-        .for("update");
-      if (!tx) throw new Error("NOT_FOUND");
-      if (tx.status !== "pending") return;
-
-      let [wallet] = await trx
-        .select()
-        .from(walletsTable)
-        .where(eq(walletsTable.userId, tx.userId))
-        .for("update");
-      if (!wallet) {
-        [wallet] = await trx.insert(walletsTable).values({ userId: tx.userId }).returning();
-      }
-      let newLyd = Number(wallet.lydBalance);
-      let newUsdt = Number(wallet.usdtBalance);
-      const lyd = Number(tx.amountLyd);
-      const usdt = Number(tx.amountUsdt);
-
-      if (tx.type === "deposit") {
-        newLyd += lyd;
-        newUsdt += usdt;
-      } else if (tx.type === "withdraw") {
-        if (lyd > newLyd || usdt > newUsdt) throw new Error("INSUFFICIENT");
-        newLyd -= lyd;
-        newUsdt -= usdt;
-      }
-
-      await trx
-        .update(walletsTable)
-        .set({
-          lydBalance: (Math.round(newLyd * 10000) / 10000).toString(),
-          usdtBalance: (Math.round(newUsdt * 10000) / 10000).toString(),
-          updatedAt: new Date(),
-        })
-        .where(eq(walletsTable.userId, tx.userId));
-
-      await trx
-        .update(transactionsTable)
-        .set({ status: "completed" })
-        .where(eq(transactionsTable.id, id));
-    });
-  } catch (err) {
-    const msg = (err as Error).message;
-    if (msg === "NOT_FOUND") { res.status(404).json({ error: "غير موجود" }); return; }
-    if (msg === "INSUFFICIENT") { res.status(400).json({ error: "الرصيد غير كافٍ للسحب" }); return; }
-    throw err;
-  }
-  res.json(ApproveTransactionResponse.parse(await adminTxResponse(id)));
-});
-
-router.post("/admin/transactions/:id/reject", async (req, res): Promise<void> => {
-  const params = RejectTransactionParams.safeParse(req.params);
-  if (!params.success) {
-    res.status(400).json({ error: params.error.message });
-    return;
-  }
-  await db
-    .update(transactionsTable)
-    .set({ status: "rejected" })
-    .where(eq(transactionsTable.id, params.data.id));
-  res.json(RejectTransactionResponse.parse(await adminTxResponse(params.data.id)));
-});
+// Suppress unused-import warning for attachmentUrl in this file
+void attachmentUrl;
 
 export default router;

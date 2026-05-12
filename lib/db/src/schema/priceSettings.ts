@@ -10,7 +10,16 @@ export const priceSettingsTable = pgTable("price_settings", {
   sellMarginPercent: numeric("sell_margin_percent", { precision: 8, scale: 4 }).notNull().default("0"),
   manualPrice: numeric("manual_price", { precision: 20, scale: 6 }).notNull().default("5.45"),
   usdtDepositAddress: text("usdt_deposit_address").notNull().default(""),
-  dailyTradeLimitLyd: numeric("daily_trade_limit_lyd", { precision: 20, scale: 4 }).notNull().default("100000"),
+  // Toggle order intake
+  buyEnabled: boolean("buy_enabled").notNull().default(true),
+  sellEnabled: boolean("sell_enabled").notNull().default(true),
+  // Comma-separated allowed payment methods, e.g. "bank_transfer,binance,cash"
+  paymentMethodsBuy: text("payment_methods_buy").notNull().default("bank_transfer,binance,cash"),
+  paymentMethodsSell: text("payment_methods_sell").notNull().default("bank_transfer,local_transfer"),
+  minOrderLyd: numeric("min_order_lyd", { precision: 20, scale: 4 }).notNull().default("100"),
+  maxOrderLyd: numeric("max_order_lyd", { precision: 20, scale: 4 }).notNull().default("100000"),
+  // Receiving instructions shown to buyers (where they should pay LYD)
+  bankInstructions: text("bank_instructions").notNull().default(""),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

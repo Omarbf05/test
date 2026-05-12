@@ -1,4 +1,4 @@
-import { pgTable, serial, text, timestamp, numeric } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, timestamp } from "drizzle-orm/pg-core";
 
 export const usersTable = pgTable("users", {
   id: serial("id").primaryKey(),
@@ -10,12 +10,4 @@ export const usersTable = pgTable("users", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
-export const walletsTable = pgTable("wallets", {
-  userId: serial("user_id").primaryKey(),
-  lydBalance: numeric("lyd_balance", { precision: 20, scale: 4 }).notNull().default("0"),
-  usdtBalance: numeric("usdt_balance", { precision: 20, scale: 4 }).notNull().default("0"),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-});
-
 export type User = typeof usersTable.$inferSelect;
-export type Wallet = typeof walletsTable.$inferSelect;
