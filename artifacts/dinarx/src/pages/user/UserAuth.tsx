@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { useUserLogin, useRegisterUser } from "@workspace/api-client-react";
+import { useUserLogin, useRegisterUser, useAdminLogin } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,11 +13,13 @@ import { useToast } from "@/hooks/use-toast";
 export default function UserAuth() {
   const qc = useQueryClient();
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
 
-  // Login state
-  const [loginPhone, setLoginPhone] = useState("");
+  // Login state — accepts phone (user) or email (admin)
+  const [loginIdentifier, setLoginIdentifier] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
-  const login = useUserLogin();
+  const userLogin = useUserLogin();
+  const adminLogin = useAdminLogin();
 
   // Register state
   const [name, setName] = useState("");
@@ -25,15 +28,42 @@ export default function UserAuth() {
   const [regPassword2, setRegPassword2] = useState("");
   const register = useRegisterUser();
 
+  const isAdminId = loginIdentifier.includes("@");
+  const loginPending = userLogin.isPending || adminLogin.isPending;
+
   const submitLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    login.mutate(
-      { data: { phone: loginPhone, password: loginPassword } },
-      {
-        onSuccess: () => qc.invalidateQueries(),
-        onError: () => toast({ title: "تعذّر تسجيل الدخول", description: "تحقّق من رقم الهاتف وكلمة السر", variant: "destructive" }),
-      },
-    );
+    if (isAdminId) {
+      adminLogin.mutate(
+        { data: { email: loginIdentifier.trim(), password: loginPassword } },
+        {
+          onSuccess: () => {
+            qc.clear();
+            toast({ title: "مرحباً بعودتك يا مدير" });
+            setLocation("/admin");
+          },
+          onError: () =>
+            toast({
+              title: "تعذّر تسجيل دخول الإدارة",
+              description: "تحقّق من البريد وكلمة السر",
+              variant: "destructive",
+            }),
+        },
+      );
+    } else {
+      userLogin.mutate(
+        { data: { phone: loginIdentifier, password: loginPassword } },
+        {
+          onSuccess: () => qc.invalidateQueries(),
+          onError: () =>
+            toast({
+              title: "تعذّر تسجيل الدخول",
+              description: "تحقّق من رقم الهاتف وكلمة السر",
+              variant: "destructive",
+            }),
+        },
+      );
+    }
   };
 
   const submitRegister = (e: React.FormEvent) => {
@@ -50,7 +80,9 @@ export default function UserAuth() {
           qc.invalidateQueries();
         },
         onError: (err: unknown) => {
-          const msg = (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? "تعذّر إنشاء الحساب";
+          const msg =
+            (err as { response?: { data?: { error?: string } } })?.response?.data?.error ??
+            "تعذّر إنشاء الحساب";
           toast({ title: "تعذّر إنشاء الحساب", description: msg, variant: "destructive" });
         },
       },
@@ -77,18 +109,20 @@ export default function UserAuth() {
             <TabsContent value="login" className="pt-4">
               <form onSubmit={submitLogin} className="space-y-4">
                 <div>
-                  <Label htmlFor="login-phone">رقم الهاتف</Label>
+                  <Label htmlFor="login-id">رقم الهاتف أو البريد الإلكتروني</Label>
                   <Input
-                    id="login-phone"
+                    id="login-id"
                     dir="ltr"
-                    type="tel"
-                    value={loginPhone}
-                    onChange={(e) => setLoginPhone(e.target.value)}
+                    value={loginIdentifier}
+                    onChange={(e) => setLoginIdentifier(e.target.value)}
                     placeholder="0911234567"
-                    autoComplete="tel"
+                    autoComplete="username"
                     className="mt-2 font-mono text-sm"
                     required
                   />
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {isAdminId ? "وضع الإدارة (تم اكتشاف بريد إلكتروني)" : "العملاء يستخدمون رقم الهاتف الليبي"}
+                  </p>
                 </div>
                 <div>
                   <Label htmlFor="login-password">كلمة السر</Label>
@@ -103,9 +137,13 @@ export default function UserAuth() {
                     required
                   />
                 </div>
-                <Button type="submit" className="w-full" disabled={login.isPending}>
-                  {login.isPending ? <Loader2 className="w-4 h-4 ml-2 animate-spin" /> : <LogIn className="w-4 h-4 ml-2" />}
-                  دخول
+                <Button type="submit" className="w-full" disabled={loginPending}>
+                  {loginPending ? (
+                    <Loader2 className="w-4 h-4 ml-2 animate-spin" />
+                  ) : (
+                    <LogIn className="w-4 h-4 ml-2" />
+                  )}
+                  {isAdminId ? "دخول الإدارة" : "دخول"}
                 </Button>
               </form>
             </TabsContent>
@@ -170,7 +208,11 @@ export default function UserAuth() {
                   />
                 </div>
                 <Button type="submit" className="w-full" disabled={register.isPending}>
-                  {register.isPending ? <Loader2 className="w-4 h-4 ml-2 animate-spin" /> : <UserPlus className="w-4 h-4 ml-2" />}
+                  {register.isPending ? (
+                    <Loader2 className="w-4 h-4 ml-2 animate-spin" />
+                  ) : (
+                    <UserPlus className="w-4 h-4 ml-2" />
+                  )}
                   إنشاء حساب
                 </Button>
               </form>
