@@ -26,8 +26,10 @@ _Populate as you build — short repo map plus pointers to the source-of-truth f
 
 ## Architecture decisions
 
-- **Single demo user** — `ensureDemoUser()` in `artifacts/api-server/src/lib/currentUser.ts` auto-creates one user (`+218910000001` "أحمد المهدي") and treats it as the current user for every `/api` request. There is no auth layer; the admin panel is just a different route, intentional for the demo.
-- **Hidden margin** — the public `/api/market/price` returns only `buyPrice = apiPrice * (1 + buyMarginPercent/100)` and `sellPrice = apiPrice * (1 - sellMarginPercent/100)`. Margin parameters and `marginLyd` are only visible through `/api/admin/*`.
+- **Single demo end-user** — `ensureDemoUser()` in `artifacts/api-server/src/lib/currentUser.ts` auto-creates one user (`+218910000001` "أحمد المهدي") and treats it as the current user for every non-admin `/api` request. There is no end-user login.
+- **Admin auth** — `ensureAdminUser()` in `artifacts/api-server/src/lib/auth.ts` seeds a single admin (email-as-phone, bcrypt-hashed password). All `/api/admin/*` routes are gated by `requireAdmin` (express-session cookie). Login at `/api/auth/admin/login`, logout at `/api/auth/admin/logout`. The frontend `/admin/*` routes redirect to `/admin/login` on 401.
+- **Hidden margin** — the public `/api/market/price` returns `buyPrice = apiPrice * (1 + buyMarginPercent/100)` and `sellPrice = apiPrice` (raw API price; sells take no margin). Margin parameters and `marginLyd` are only visible through `/api/admin/*`.
+- **Floos pricing** — `priceEngine.fetchExternalPrice` calls the URL stored in `priceSettings.floosApiUrl` with `Authorization: Bearer ${FLOOS_API_TOKEN}`. The URL is admin-configurable in `/admin/price-engine`. On any fetch failure the engine falls back to the most recent `price_ticks` row, then to a synthetic price.
 - **Atomic money movement** — `trade/buy`, `trade/sell`, and admin `approve` wrap balance read + wallet update + transaction insert in a single `db.transaction(...)` with `SELECT ... FOR UPDATE` row locks to prevent races / overspending.
 - **Price engine** — ticks every 15s in the background (`startPriceEngine()`), cached per `intervalSeconds` setting, falls back to a synthetic price if the external feed errors.
 

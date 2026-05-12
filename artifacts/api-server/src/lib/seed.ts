@@ -2,11 +2,13 @@ import { db, usersTable, walletsTable, transactionsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { ensureDemoUser } from "./currentUser";
 import { getOrCreateSettings } from "./priceEngine";
+import { ensureAdminUser } from "./auth";
 import { logger } from "./logger";
 
 export async function seedIfEmpty(): Promise<void> {
   await getOrCreateSettings();
   await ensureDemoUser();
+  await ensureAdminUser();
 
   const seeds = [
     { name: "ليلى الشريف", phone: "+218910000002", lyd: "8200.0000", usdt: "145.7500" },

@@ -1,5 +1,6 @@
 import { UserLayout } from "@/components/layouts/UserLayout";
 import { AdminLayout } from "@/components/layouts/AdminLayout";
+import { AdminGate } from "@/components/AdminGate";
 import { Switch, Route, Router as WouterRouter } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -26,15 +27,17 @@ function Router() {
   return (
     <Switch>
       <Route path="/admin" nest>
-        <AdminLayout>
-          <Switch>
-            <Route path="/" component={AdminDashboard} />
-            <Route path="/price-engine" component={PriceEngine} />
-            <Route path="/users" component={Users} />
-            <Route path="/transactions" component={AdminTransactions} />
-            <Route component={NotFound} />
-          </Switch>
-        </AdminLayout>
+        <AdminGate>
+          <AdminLayout>
+            <Switch>
+              <Route path="/" component={AdminDashboard} />
+              <Route path="/price-engine" component={PriceEngine} />
+              <Route path="/users" component={Users} />
+              <Route path="/transactions" component={AdminTransactions} />
+              <Route component={NotFound} />
+            </Switch>
+          </AdminLayout>
+        </AdminGate>
       </Route>
       <Route path="/" nest>
         <UserLayout>

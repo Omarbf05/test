@@ -205,6 +205,7 @@ function settingsToResponse(s: Awaited<ReturnType<typeof getOrCreateSettings>>) 
   return {
     autoPricing: s.autoPricing,
     source: s.source,
+    floosApiUrl: s.floosApiUrl,
     intervalSeconds: s.intervalSeconds,
     buyMarginPercent: Number(s.buyMarginPercent),
     sellMarginPercent: Number(s.sellMarginPercent),
@@ -228,6 +229,7 @@ router.put("/admin/settings", async (req, res): Promise<void> => {
   const patch: Record<string, unknown> = {};
   if (body.data.autoPricing !== undefined) patch.autoPricing = body.data.autoPricing;
   if (body.data.source !== undefined) patch.source = body.data.source;
+  if (body.data.floosApiUrl !== undefined) patch.floosApiUrl = body.data.floosApiUrl;
   if (body.data.intervalSeconds !== undefined) patch.intervalSeconds = body.data.intervalSeconds;
   if (body.data.buyMarginPercent !== undefined)
     patch.buyMarginPercent = body.data.buyMarginPercent.toString();

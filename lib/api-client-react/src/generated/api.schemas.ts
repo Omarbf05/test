@@ -5,6 +5,21 @@
  * DinarX trading platform API
  * OpenAPI spec version: 0.1.0
  */
+export interface AdminLoginInput {
+  email: string;
+  password: string;
+}
+
+export interface AdminSession {
+  id: number;
+  name: string;
+  email: string;
+}
+
+export interface AdminLogoutResult {
+  ok: boolean;
+}
+
 export interface HealthStatus {
   status: string;
 }
@@ -295,6 +310,7 @@ export type PriceSettingsSource =
   (typeof PriceSettingsSource)[keyof typeof PriceSettingsSource];
 
 export const PriceSettingsSource = {
+  floos: "floos",
   coingecko: "coingecko",
   binance: "binance",
   manual: "manual",
@@ -303,6 +319,7 @@ export const PriceSettingsSource = {
 export interface PriceSettings {
   autoPricing: boolean;
   source: PriceSettingsSource;
+  floosApiUrl: string;
   intervalSeconds: number;
   buyMarginPercent: number;
   sellMarginPercent: number;
@@ -316,6 +333,7 @@ export type PriceSettingsUpdateSource =
   (typeof PriceSettingsUpdateSource)[keyof typeof PriceSettingsUpdateSource];
 
 export const PriceSettingsUpdateSource = {
+  floos: "floos",
   coingecko: "coingecko",
   binance: "binance",
   manual: "manual",
@@ -324,6 +342,7 @@ export const PriceSettingsUpdateSource = {
 export interface PriceSettingsUpdate {
   autoPricing?: boolean;
   source?: PriceSettingsUpdateSource;
+  floosApiUrl?: string;
   intervalSeconds?: number;
   buyMarginPercent?: number;
   sellMarginPercent?: number;

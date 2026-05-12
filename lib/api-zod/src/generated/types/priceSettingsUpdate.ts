@@ -10,6 +10,7 @@ import type { PriceSettingsUpdateSource } from "./priceSettingsUpdateSource";
 export interface PriceSettingsUpdate {
   autoPricing?: boolean;
   source?: PriceSettingsUpdateSource;
+  floosApiUrl?: string;
   intervalSeconds?: number;
   buyMarginPercent?: number;
   sellMarginPercent?: number;

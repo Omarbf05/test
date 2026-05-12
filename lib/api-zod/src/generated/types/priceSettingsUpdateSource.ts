@@ -10,6 +10,7 @@ export type PriceSettingsUpdateSource =
   (typeof PriceSettingsUpdateSource)[keyof typeof PriceSettingsUpdateSource];
 
 export const PriceSettingsUpdateSource = {
+  floos: "floos",
   coingecko: "coingecko",
   binance: "binance",
   manual: "manual",

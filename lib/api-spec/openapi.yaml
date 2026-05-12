@@ -26,7 +26,58 @@ tags:
     description: User dashboard summary
   - name: admin
     description: Admin panel operations
+  - name: auth
+    description: Admin authentication
 paths:
+  /auth/admin/login:
+    post:
+      operationId: adminLogin
+      tags: [auth]
+      summary: Admin login (email + password)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminLoginInput"
+      responses:
+        "200":
+          description: Authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminSession"
+        "401":
+          description: Invalid credentials
+
+  /auth/admin/logout:
+    post:
+      operationId: adminLogout
+      tags: [auth]
+      summary: End the admin session
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminLogoutResult"
+
+  /auth/admin/me:
+    get:
+      operationId: getAdminSession
+      tags: [auth]
+      summary: Current admin session info
+      responses:
+        "200":
+          description: Session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminSession"
+        "401":
+          description: Not authenticated
+
   /healthz:
     get:
       operationId: healthCheck
@@ -382,6 +433,27 @@ paths:
 
 components:
   schemas:
+    AdminLoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string }
+        password: { type: string }
+
+    AdminSession:
+      type: object
+      required: [id, name, email]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: string }
+
+    AdminLogoutResult:
+      type: object
+      required: [ok]
+      properties:
+        ok: { type: boolean }
+
     HealthStatus:
       type: object
       required: [status]
@@ -605,12 +677,13 @@ components:
 
     PriceSettings:
       type: object
-      required: [autoPricing, source, intervalSeconds, buyMarginPercent, sellMarginPercent, dailyTradeLimitLyd, updatedAt]
+      required: [autoPricing, source, floosApiUrl, intervalSeconds, buyMarginPercent, sellMarginPercent, dailyTradeLimitLyd, updatedAt]
       properties:
         autoPricing: { type: boolean }
         source:
           type: string
-          enum: [coingecko, binance, manual]
+          enum: [floos, coingecko, binance, manual]
+        floosApiUrl: { type: string }
         intervalSeconds: { type: integer }
         buyMarginPercent: { type: number }
         sellMarginPercent: { type: number }
@@ -624,7 +697,8 @@ components:
         autoPricing: { type: boolean }
         source:
           type: string
-          enum: [coingecko, binance, manual]
+          enum: [floos, coingecko, binance, manual]
+        floosApiUrl: { type: string }
         intervalSeconds: { type: integer }
         buyMarginPercent: { type: number }
         sellMarginPercent: { type: number }

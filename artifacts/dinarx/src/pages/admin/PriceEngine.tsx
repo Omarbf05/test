@@ -8,7 +8,16 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
-import { Settings, Loader2 } from "lucide-react";
+import { Settings, Loader2, Link as LinkIcon, KeyRound } from "lucide-react";
+
+type Source = "floos" | "coingecko" | "binance" | "manual";
+
+const SOURCE_LABEL: Record<Source, string> = {
+  floos: "Floos",
+  coingecko: "CoinGecko",
+  binance: "Binance",
+  manual: "يدوي",
+};
 
 export default function PriceEngine() {
   const { data: settings, isLoading } = useGetPriceSettings();
@@ -19,10 +28,10 @@ export default function PriceEngine() {
 
   const [form, setForm] = useState({
     autoPricing: true,
-    source: "coingecko" as "coingecko" | "binance" | "manual",
-    intervalSeconds: 10,
+    source: "floos" as Source,
+    floosApiUrl: "",
+    intervalSeconds: 15,
     buyMarginPercent: 2,
-    sellMarginPercent: 1.5,
     manualPrice: "" as string,
     dailyTradeLimitLyd: 100000,
   });
@@ -31,10 +40,10 @@ export default function PriceEngine() {
     if (settings) {
       setForm({
         autoPricing: settings.autoPricing,
-        source: settings.source,
+        source: settings.source as Source,
+        floosApiUrl: settings.floosApiUrl ?? "",
         intervalSeconds: settings.intervalSeconds,
         buyMarginPercent: settings.buyMarginPercent,
-        sellMarginPercent: settings.sellMarginPercent,
         manualPrice: settings.manualPrice == null ? "" : String(settings.manualPrice),
         dailyTradeLimitLyd: settings.dailyTradeLimitLyd,
       });
@@ -47,9 +56,10 @@ export default function PriceEngine() {
         data: {
           autoPricing: form.autoPricing,
           source: form.source,
+          floosApiUrl: form.floosApiUrl,
           intervalSeconds: form.intervalSeconds,
           buyMarginPercent: form.buyMarginPercent,
-          sellMarginPercent: form.sellMarginPercent,
+          sellMarginPercent: 0,
           manualPrice: form.manualPrice ? Number(form.manualPrice) : null,
           dailyTradeLimitLyd: form.dailyTradeLimitLyd,
         },
@@ -58,6 +68,7 @@ export default function PriceEngine() {
         onSuccess: () => {
           toast({ title: "تم حفظ الإعدادات" });
           qc.invalidateQueries({ queryKey: getGetPriceSettingsQueryKey() });
+          qc.invalidateQueries({ queryKey: ["/api/market/price"] as const });
         },
         onError: () => toast({ title: "فشل الحفظ", variant: "destructive" }),
       },
@@ -75,12 +86,14 @@ export default function PriceEngine() {
         <CardContent className="space-y-6">
           <div className="grid grid-cols-2 gap-4">
             <div className="p-4 bg-muted rounded-lg">
-              <div className="text-xs text-muted-foreground">سعر الشراء الحالي</div>
+              <div className="text-xs text-muted-foreground">سعر الشراء (للعميل)</div>
               <div className="text-2xl font-bold font-mono tabular-nums text-primary"><bdi dir="ltr">{live?.buyPrice.toFixed(4) ?? "—"}</bdi></div>
+              <div className="text-xs text-muted-foreground mt-1">API + {form.buyMarginPercent}%</div>
             </div>
             <div className="p-4 bg-muted rounded-lg">
-              <div className="text-xs text-muted-foreground">سعر البيع الحالي</div>
+              <div className="text-xs text-muted-foreground">سعر البيع (سعر API مباشر)</div>
               <div className="text-2xl font-bold font-mono tabular-nums"><bdi dir="ltr">{live?.sellPrice.toFixed(4) ?? "—"}</bdi></div>
+              <div className="text-xs text-muted-foreground mt-1">المصدر: {SOURCE_LABEL[(live?.source as Source) ?? form.source] ?? live?.source}</div>
             </div>
           </div>
 
@@ -92,26 +105,47 @@ export default function PriceEngine() {
             <Switch checked={form.autoPricing} onCheckedChange={(v) => setForm({ ...form, autoPricing: v })} />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div>
-              <Label>المصدر</Label>
-              <div className="flex gap-2 mt-2">
-                {(["coingecko", "binance", "manual"] as const).map((s) => (
-                  <Button key={s} variant={form.source === s ? "default" : "outline"} size="sm" onClick={() => setForm({ ...form, source: s })}>{s}</Button>
-                ))}
+          <div>
+            <Label>المصدر</Label>
+            <div className="flex gap-2 mt-2 flex-wrap">
+              {(["floos", "coingecko", "binance", "manual"] as Source[]).map((s) => (
+                <Button key={s} variant={form.source === s ? "default" : "outline"} size="sm" onClick={() => setForm({ ...form, source: s })}>{SOURCE_LABEL[s]}</Button>
+              ))}
+            </div>
+          </div>
+
+          {form.source === "floos" && (
+            <div className="rounded-lg border border-primary/30 bg-primary/5 p-4 space-y-3">
+              <div className="flex items-center gap-2 text-sm font-semibold text-primary">
+                <KeyRound className="w-4 h-4" />
+                إعداد Floos
+              </div>
+              <div>
+                <Label htmlFor="floosUrl" className="flex items-center gap-1.5"><LinkIcon className="w-3.5 h-3.5" /> رابط Floos API</Label>
+                <Input
+                  id="floosUrl"
+                  dir="ltr"
+                  value={form.floosApiUrl}
+                  onChange={(e) => setForm({ ...form, floosApiUrl: e.target.value })}
+                  placeholder="https://api.floos.ly/v1/exchange-rate"
+                  className="font-mono mt-2 text-sm"
+                />
+                <p className="text-xs text-muted-foreground mt-1">
+                  الرابط الكامل الذي يُرجع سعر USDT/LYD. التوكن (FLOOS_API_TOKEN) محفوظ في الإعدادات السرية ويُرسل تلقائياً كـ Bearer.
+                </p>
               </div>
             </div>
+          )}
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <Label>تكرار التحديث (ثواني)</Label>
-              <Input dir="ltr" type="number" value={form.intervalSeconds} onChange={(e) => setForm({ ...form, intervalSeconds: Number(e.target.value) })} className="font-mono mt-2" />
+              <Input dir="ltr" type="number" min={5} value={form.intervalSeconds} onChange={(e) => setForm({ ...form, intervalSeconds: Number(e.target.value) })} className="font-mono mt-2" />
             </div>
             <div>
-              <Label>هامش الشراء %</Label>
+              <Label>عمولة البيع للعميل (هامش الشراء) %</Label>
               <Input dir="ltr" type="number" step="0.1" value={form.buyMarginPercent} onChange={(e) => setForm({ ...form, buyMarginPercent: Number(e.target.value) })} className="font-mono mt-2" />
-            </div>
-            <div>
-              <Label>هامش البيع %</Label>
-              <Input dir="ltr" type="number" step="0.1" value={form.sellMarginPercent} onChange={(e) => setForm({ ...form, sellMarginPercent: Number(e.target.value) })} className="font-mono mt-2" />
+              <p className="text-xs text-muted-foreground mt-1">العمولة تُضاف فوق سعر API عند بيع USDT للعميل. لا تظهر له إطلاقاً.</p>
             </div>
             <div>
               <Label>السعر اليدوي (LYD)</Label>

@@ -6,8 +6,70 @@ let cachedApiPrice: number | null = null;
 let cachedApiPriceFetchedAt = 0;
 const FALLBACK_PRICE = 6.85;
 
-async function fetchExternalPrice(source: string): Promise<number> {
+function extractPrice(payload: unknown): number | null {
+  if (typeof payload === "number" && Number.isFinite(payload)) return payload;
+  if (typeof payload === "string") {
+    const n = Number(payload);
+    return Number.isFinite(n) && n > 0 ? n : null;
+  }
+  if (payload && typeof payload === "object") {
+    const o = payload as Record<string, unknown>;
+    const candidates = [
+      o["price"], o["rate"], o["sell_price"], o["sellPrice"], o["usdt_to_lyd"],
+      o["usdt"], o["lyd"], o["value"],
+    ];
+    for (const c of candidates) {
+      const v = extractPrice(c);
+      if (v !== null) return v;
+    }
+    if (o["data"]) {
+      const v = extractPrice(o["data"]);
+      if (v !== null) return v;
+    }
+    if (Array.isArray(o["data"])) {
+      for (const item of o["data"] as unknown[]) {
+        const v = extractPrice(item);
+        if (v !== null) return v;
+      }
+    }
+  }
+  return null;
+}
+
+async function lastDbTickPrice(): Promise<number | null> {
+  const [last] = await db
+    .select()
+    .from(priceTicksTable)
+    .orderBy(desc(priceTicksTable.createdAt))
+    .limit(1);
+  return last ? Number(last.apiPrice) : null;
+}
+
+async function fetchFloosPrice(url: string): Promise<number> {
+  const token = process.env["FLOOS_API_TOKEN"];
+  if (!url) throw new Error("Floos API URL is not configured");
+  if (!token) throw new Error("FLOOS_API_TOKEN env var is missing");
+  const r = await fetch(url, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: "application/json",
+    },
+  });
+  if (!r.ok) throw new Error(`floos http ${r.status}`);
+  const j = (await r.json()) as unknown;
+  const price = extractPrice(j);
+  if (price === null) throw new Error("floos: could not parse price from response");
+  return price;
+}
+
+async function fetchExternalPrice(
+  source: string,
+  floosApiUrl: string,
+): Promise<number> {
   try {
+    if (source === "floos") {
+      return await fetchFloosPrice(floosApiUrl);
+    }
     if (source === "binance") {
       const r = await fetch(
         "https://api.binance.com/api/v3/ticker/price?symbol=USDTTRY",
@@ -25,7 +87,9 @@ async function fetchExternalPrice(source: string): Promise<number> {
     const usd = j.tether.usd;
     return usd * 6.85;
   } catch (err) {
-    logger.warn({ err }, "Failed to fetch external price; using fallback");
+    logger.warn({ err, source }, "Failed to fetch external price; using last DB tick or fallback");
+    const last = await lastDbTickPrice();
+    if (last && Number.isFinite(last) && last > 0) return last;
     return FALLBACK_PRICE * (0.995 + Math.random() * 0.01);
   }
 }
@@ -62,16 +126,15 @@ export async function getCurrentPrice(): Promise<ComputedPrice> {
   ) {
     apiPrice = cachedApiPrice;
   } else {
-    apiPrice = await fetchExternalPrice(settings.source);
+    apiPrice = await fetchExternalPrice(settings.source, settings.floosApiUrl);
     cachedApiPrice = apiPrice;
     cachedApiPriceFetchedAt = now;
   }
 
   const buyMargin = Number(settings.buyMarginPercent) / 100;
-  const sellMargin = Number(settings.sellMarginPercent) / 100;
-
   const buyPrice = apiPrice * (1 + buyMargin);
-  const sellPrice = apiPrice * (1 - sellMargin);
+  // Sell price is the raw API price (no margin shown to the user)
+  const sellPrice = apiPrice;
 
   return {
     apiPrice,
@@ -112,6 +175,9 @@ export async function updateSettings(patch: Partial<typeof priceSettingsTable.$i
     .set({ ...patch, updatedAt: new Date() })
     .where(eq(priceSettingsTable.id, settings.id))
     .returning();
+  // Reset memory cache so a settings change takes effect immediately
+  cachedApiPrice = null;
+  cachedApiPriceFetchedAt = 0;
   return updated;
 }
 

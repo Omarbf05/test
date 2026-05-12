@@ -8,6 +8,36 @@
 import * as zod from "zod";
 
 /**
+ * @summary Admin login (email + password)
+ */
+export const AdminLoginBody = zod.object({
+  email: zod.string(),
+  password: zod.string(),
+});
+
+export const AdminLoginResponse = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  email: zod.string(),
+});
+
+/**
+ * @summary End the admin session
+ */
+export const AdminLogoutResponse = zod.object({
+  ok: zod.boolean(),
+});
+
+/**
+ * @summary Current admin session info
+ */
+export const GetAdminSessionResponse = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  email: zod.string(),
+});
+
+/**
  * @summary Health check
  */
 export const HealthCheckResponse = zod.object({
@@ -277,7 +307,8 @@ export const AdjustUserBalanceResponse = zod.object({
  */
 export const GetPriceSettingsResponse = zod.object({
   autoPricing: zod.boolean(),
-  source: zod.enum(["coingecko", "binance", "manual"]),
+  source: zod.enum(["floos", "coingecko", "binance", "manual"]),
+  floosApiUrl: zod.string(),
   intervalSeconds: zod.number(),
   buyMarginPercent: zod.number(),
   sellMarginPercent: zod.number(),
@@ -291,7 +322,8 @@ export const GetPriceSettingsResponse = zod.object({
  */
 export const UpdatePriceSettingsBody = zod.object({
   autoPricing: zod.boolean().optional(),
-  source: zod.enum(["coingecko", "binance", "manual"]).optional(),
+  source: zod.enum(["floos", "coingecko", "binance", "manual"]).optional(),
+  floosApiUrl: zod.string().optional(),
   intervalSeconds: zod.number().optional(),
   buyMarginPercent: zod.number().optional(),
   sellMarginPercent: zod.number().optional(),
@@ -301,7 +333,8 @@ export const UpdatePriceSettingsBody = zod.object({
 
 export const UpdatePriceSettingsResponse = zod.object({
   autoPricing: zod.boolean(),
-  source: zod.enum(["coingecko", "binance", "manual"]),
+  source: zod.enum(["floos", "coingecko", "binance", "manual"]),
+  floosApiUrl: zod.string(),
   intervalSeconds: zod.number(),
   buyMarginPercent: zod.number(),
   sellMarginPercent: zod.number(),
