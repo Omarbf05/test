@@ -9,7 +9,8 @@ Arabic/RTL fintech web app for trading USDT against the Libyan Dinar. Company-co
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
+- Required env: `DATABASE_URL` (Postgres), `SESSION_SECRET` (express-session), `FLOOS_API_TOKEN` (bearer for Floos source)
+- Optional env (one-shot): `BOOTSTRAP_ADMIN_PASSWORD` — set ONCE on first boot to seed the admin row, then unset. `ADMIN_EMAIL` / `ADMIN_NAME` override the defaults.
 
 ## Stack
 
@@ -26,9 +27,10 @@ _Populate as you build — short repo map plus pointers to the source-of-truth f
 
 ## Architecture decisions
 
-- **Single demo end-user** — `ensureDemoUser()` in `artifacts/api-server/src/lib/currentUser.ts` auto-creates one user (`+218910000001` "أحمد المهدي") and treats it as the current user for every non-admin `/api` request. There is no end-user login.
-- **Admin auth** — `ensureAdminUser()` in `artifacts/api-server/src/lib/auth.ts` seeds a single admin (email-as-phone, bcrypt-hashed password). All `/api/admin/*` routes are gated by `requireAdmin` (express-session cookie). Login at `/api/auth/admin/login`, logout at `/api/auth/admin/logout`. The frontend `/admin/*` routes redirect to `/admin/login` on 401.
+- **End-user auth** — phone (`+2189X XXXXXXX`, normalized via `normalizePhone`) + bcrypt password. Routes: `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`. Session cookie name `dinarx.sid`. `app.ts` mounts `requireUser` on every `/api/*` path except the public ones (`healthz`, `auth/*`, `market/*`, `admin*`). User+wallet creation is wrapped in a single `db.transaction(...)`. `loginAs()` always calls `req.session.regenerate()` before assigning the role id (defends against fixation), and `fullLogout()` calls `req.session.destroy()` and clears the cookie. `ensureWallet(userId)` is called defensively at the top of user-data routes so a partial state never produces 500s.
+- **Admin auth** — `ensureAdminUser()` only **creates** the admin row when one is missing AND `BOOTSTRAP_ADMIN_PASSWORD` is set; it never rewrites the password on subsequent boots (prevents source-code-based account takeover). All `/api/admin/*` routes are gated by `requireAdmin` (same session cookie, separate `adminUserId` field). Login at `/api/auth/admin/login`, logout at `/api/auth/admin/logout`. The frontend `/admin/*` routes redirect to `/admin/login` on 401.
 - **Hidden margin** — the public `/api/market/price` returns `buyPrice = apiPrice * (1 + buyMarginPercent/100)` and `sellPrice = apiPrice` (raw API price; sells take no margin). Margin parameters and `marginLyd` are only visible through `/api/admin/*`.
+- **Configurable USDT TRC20 deposit address** — stored in `priceSettings.usdtDepositAddress`. Admin edits it on `/admin/price-engine`. Public `GET /api/market/public-settings` exposes only the address (no margin/secret). The Deposit page disables the USDT tab and shows "إيداع متوقّف" when the address is empty.
 - **Floos pricing** — `priceEngine.fetchExternalPrice` calls the URL stored in `priceSettings.floosApiUrl` with `Authorization: Bearer ${FLOOS_API_TOKEN}`. The URL is admin-configurable in `/admin/price-engine`. On any fetch failure the engine falls back to the most recent `price_ticks` row, then to a synthetic price.
 - **Atomic money movement** — `trade/buy`, `trade/sell`, and admin `approve` wrap balance read + wallet update + transaction insert in a single `db.transaction(...)` with `SELECT ... FOR UPDATE` row locks to prevent races / overspending.
 - **Price engine** — ticks every 15s in the background (`startPriceEngine()`), cached per `intervalSeconds` setting, falls back to a synthetic price if the external feed errors.

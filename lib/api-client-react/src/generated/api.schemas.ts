@@ -20,6 +20,35 @@ export interface AdminLogoutResult {
   ok: boolean;
 }
 
+export interface UserRegisterInput {
+  /** @minLength 2 */
+  name: string;
+  /** Libyan mobile, e.g. 0911234567 or +218911234567 */
+  phone: string;
+  /** @minLength 8 */
+  password: string;
+}
+
+export interface UserLoginInput {
+  phone: string;
+  password: string;
+}
+
+export type UserSessionStatus =
+  (typeof UserSessionStatus)[keyof typeof UserSessionStatus];
+
+export const UserSessionStatus = {
+  active: "active",
+  frozen: "frozen",
+} as const;
+
+export interface UserSession {
+  id: number;
+  name: string;
+  phone: string;
+  status: UserSessionStatus;
+}
+
 export interface HealthStatus {
   status: string;
 }
@@ -325,6 +354,7 @@ export interface PriceSettings {
   sellMarginPercent: number;
   /** @nullable */
   manualPrice?: number | null;
+  usdtDepositAddress: string;
   dailyTradeLimitLyd: number;
   updatedAt: string;
 }
@@ -348,5 +378,10 @@ export interface PriceSettingsUpdate {
   sellMarginPercent?: number;
   /** @nullable */
   manualPrice?: number | null;
+  usdtDepositAddress?: string;
   dailyTradeLimitLyd?: number;
+}
+
+export interface PublicSettings {
+  usdtDepositAddress: string;
 }

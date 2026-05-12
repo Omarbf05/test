@@ -210,6 +210,7 @@ function settingsToResponse(s: Awaited<ReturnType<typeof getOrCreateSettings>>) 
     buyMarginPercent: Number(s.buyMarginPercent),
     sellMarginPercent: Number(s.sellMarginPercent),
     manualPrice: s.manualPrice == null ? null : Number(s.manualPrice),
+    usdtDepositAddress: s.usdtDepositAddress ?? "",
     dailyTradeLimitLyd: Number(s.dailyTradeLimitLyd),
     updatedAt: s.updatedAt.toISOString(),
   };
@@ -237,6 +238,8 @@ router.put("/admin/settings", async (req, res): Promise<void> => {
     patch.sellMarginPercent = body.data.sellMarginPercent.toString();
   if (body.data.manualPrice !== undefined)
     patch.manualPrice = body.data.manualPrice == null ? null : body.data.manualPrice.toString();
+  if (body.data.usdtDepositAddress !== undefined)
+    patch.usdtDepositAddress = body.data.usdtDepositAddress.trim();
   if (body.data.dailyTradeLimitLyd !== undefined)
     patch.dailyTradeLimitLyd = body.data.dailyTradeLimitLyd.toString();
   const updated = await updateSettings(patch);

@@ -10,7 +10,7 @@ import {
   GetTradeQuoteResponse,
 } from "@workspace/api-zod";
 import { getCurrentPrice } from "../lib/priceEngine";
-import { ensureDemoUser } from "../lib/currentUser";
+import { getSessionUserId, ensureWallet } from "../lib/auth";
 
 const router: IRouter = Router();
 
@@ -64,12 +64,17 @@ router.post("/trade/buy", async (req, res): Promise<void> => {
     res.status(400).json({ error: parsed.error.message });
     return;
   }
-  const u = await ensureDemoUser();
-  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, u.id));
+  const userId = getSessionUserId(req);
+  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId));
+  if (!user) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
   if (user.status === "frozen") {
     res.status(403).json({ error: "الحساب مجمّد" });
     return;
   }
+  await ensureWallet(userId);
 
   const p = await getCurrentPrice();
   const { lyd, usdt, rate } = computeAmounts("buy", parsed.data.mode, parsed.data.amount, p.buyPrice, p.sellPrice);
@@ -78,7 +83,7 @@ router.post("/trade/buy", async (req, res): Promise<void> => {
   let tx: typeof transactionsTable.$inferSelect;
   try {
     tx = await db.transaction(async (trx) => {
-      const [wallet] = await trx.select().from(walletsTable).where(eq(walletsTable.userId, u.id)).for("update");
+      const [wallet] = await trx.select().from(walletsTable).where(eq(walletsTable.userId, userId)).for("update");
       const lydBal = Number(wallet.lydBalance);
       if (lydBal < lyd) throw new Error("INSUFFICIENT_LYD");
       const newLyd = round(lydBal - lyd);
@@ -86,11 +91,11 @@ router.post("/trade/buy", async (req, res): Promise<void> => {
       await trx
         .update(walletsTable)
         .set({ lydBalance: newLyd.toString(), usdtBalance: newUsdt.toString(), updatedAt: new Date() })
-        .where(eq(walletsTable.userId, u.id));
+        .where(eq(walletsTable.userId, userId));
       const [created] = await trx
         .insert(transactionsTable)
         .values({
-          userId: u.id,
+          userId,
           type: "buy",
           status: "completed",
           amountLyd: lyd.toString(),
@@ -130,12 +135,17 @@ router.post("/trade/sell", async (req, res): Promise<void> => {
     res.status(400).json({ error: parsed.error.message });
     return;
   }
-  const u = await ensureDemoUser();
-  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, u.id));
+  const userId = getSessionUserId(req);
+  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId));
+  if (!user) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
   if (user.status === "frozen") {
     res.status(403).json({ error: "الحساب مجمّد" });
     return;
   }
+  await ensureWallet(userId);
 
   const p = await getCurrentPrice();
   const { lyd, usdt, rate } = computeAmounts("sell", parsed.data.mode, parsed.data.amount, p.buyPrice, p.sellPrice);
@@ -144,7 +154,7 @@ router.post("/trade/sell", async (req, res): Promise<void> => {
   let tx: typeof transactionsTable.$inferSelect;
   try {
     tx = await db.transaction(async (trx) => {
-      const [wallet] = await trx.select().from(walletsTable).where(eq(walletsTable.userId, u.id)).for("update");
+      const [wallet] = await trx.select().from(walletsTable).where(eq(walletsTable.userId, userId)).for("update");
       const usdtBal = Number(wallet.usdtBalance);
       if (usdtBal < usdt) throw new Error("INSUFFICIENT_USDT");
       const newUsdt = round(usdtBal - usdt);
@@ -152,11 +162,11 @@ router.post("/trade/sell", async (req, res): Promise<void> => {
       await trx
         .update(walletsTable)
         .set({ lydBalance: newLyd.toString(), usdtBalance: newUsdt.toString(), updatedAt: new Date() })
-        .where(eq(walletsTable.userId, u.id));
+        .where(eq(walletsTable.userId, userId));
       const [created] = await trx
         .insert(transactionsTable)
         .values({
-          userId: u.id,
+          userId,
           type: "sell",
           status: "completed",
           amountLyd: lyd.toString(),

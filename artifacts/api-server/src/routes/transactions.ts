@@ -6,7 +6,7 @@ import {
   CreateDepositBody,
   CreateWithdrawalBody,
 } from "@workspace/api-zod";
-import { ensureDemoUser } from "../lib/currentUser";
+import { getSessionUserId } from "../lib/auth";
 
 const router: IRouter = Router();
 
@@ -24,12 +24,12 @@ function serialize(t: typeof transactionsTable.$inferSelect) {
   };
 }
 
-router.get("/transactions", async (_req, res): Promise<void> => {
-  const u = await ensureDemoUser();
+router.get("/transactions", async (req, res): Promise<void> => {
+  const userId = getSessionUserId(req);
   const rows = await db
     .select()
     .from(transactionsTable)
-    .where(eq(transactionsTable.userId, u.id))
+    .where(eq(transactionsTable.userId, userId))
     .orderBy(desc(transactionsTable.createdAt));
   res.json(ListMyTransactionsResponse.parse(rows.map(serialize)));
 });
@@ -40,12 +40,12 @@ router.post("/deposits", async (req, res): Promise<void> => {
     res.status(400).json({ error: parsed.error.message });
     return;
   }
-  const u = await ensureDemoUser();
+  const userId = getSessionUserId(req);
   const { currency, amount, method, reference } = parsed.data;
   const [tx] = await db
     .insert(transactionsTable)
     .values({
-      userId: u.id,
+      userId,
       type: "deposit",
       status: "pending",
       amountLyd: currency === "lyd" ? amount.toString() : "0",
@@ -64,12 +64,12 @@ router.post("/withdrawals", async (req, res): Promise<void> => {
     res.status(400).json({ error: parsed.error.message });
     return;
   }
-  const u = await ensureDemoUser();
+  const userId = getSessionUserId(req);
   const { currency, amount, method, destination } = parsed.data;
   const [tx] = await db
     .insert(transactionsTable)
     .values({
-      userId: u.id,
+      userId,
       type: "withdraw",
       status: "pending",
       amountLyd: currency === "lyd" ? amount.toString() : "0",

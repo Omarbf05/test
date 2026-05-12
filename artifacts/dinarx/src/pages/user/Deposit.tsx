@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useCreateDeposit } from "@workspace/api-client-react";
+import { useCreateDeposit, useGetPublicSettings } from "@workspace/api-client-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -7,9 +7,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowDownToLine, Copy, Check, Loader2 } from "lucide-react";
-
-const USDT_ADDRESS = "TXabc123DinarXdepositZyXwVu987654321";
+import { ArrowDownToLine, Copy, Check, Loader2, AlertCircle } from "lucide-react";
 
 export default function Deposit() {
   const [lydAmount, setLydAmount] = useState("");
@@ -20,6 +18,8 @@ export default function Deposit() {
   const { toast } = useToast();
   const qc = useQueryClient();
   const create = useCreateDeposit();
+  const { data: publicSettings } = useGetPublicSettings();
+  const usdtAddress = publicSettings?.usdtDepositAddress ?? "";
 
   const submit = (currency: "lyd" | "usdt") => {
     const amount = currency === "lyd" ? Number(lydAmount) : Number(usdtAmount);
@@ -48,8 +48,9 @@ export default function Deposit() {
   };
 
   const copyAddr = async () => {
+    if (!usdtAddress) return;
     try {
-      await navigator.clipboard.writeText(USDT_ADDRESS);
+      await navigator.clipboard.writeText(usdtAddress);
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch { /* noop */ }
@@ -95,21 +96,28 @@ export default function Deposit() {
             </TabsContent>
 
             <TabsContent value="usdt" className="space-y-4 pt-4">
-              <div className="p-4 bg-muted rounded-lg space-y-2">
-                <div className="text-xs text-muted-foreground">عنوان الإيداع (شبكة TRC20)</div>
-                <div className="flex items-center gap-2">
-                  <code className="text-xs font-mono break-all flex-1" dir="ltr">{USDT_ADDRESS}</code>
-                  <Button size="icon" variant="outline" onClick={copyAddr}>
-                    {copied ? <Check className="w-4 h-4 text-primary" /> : <Copy className="w-4 h-4" />}
-                  </Button>
+              {usdtAddress ? (
+                <div className="p-4 bg-muted rounded-lg space-y-2">
+                  <div className="text-xs text-muted-foreground">عنوان الإيداع (شبكة TRC20)</div>
+                  <div className="flex items-center gap-2">
+                    <code className="text-xs font-mono break-all flex-1" dir="ltr">{usdtAddress}</code>
+                    <Button size="icon" variant="outline" onClick={copyAddr}>
+                      {copied ? <Check className="w-4 h-4 text-primary" /> : <Copy className="w-4 h-4" />}
+                    </Button>
+                  </div>
+                  <p className="text-xs text-destructive/80">أرسل USDT على شبكة TRC20 فقط. أي شبكة أخرى ستفقد الأموال.</p>
                 </div>
-                <p className="text-xs text-destructive/80">أرسل USDT على شبكة TRC20 فقط، أي شبكة أخرى ستفقد الأموال.</p>
-              </div>
+              ) : (
+                <div className="p-4 bg-destructive/10 border border-destructive/30 rounded-lg flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 text-destructive shrink-0 mt-0.5" />
+                  <p className="text-xs text-destructive">إيداع USDT متوقّف مؤقتاً. تواصل مع الإدارة.</p>
+                </div>
+              )}
               <div>
                 <Label className="text-sm text-muted-foreground">المبلغ المُرسَل (USDT)</Label>
-                <Input dir="ltr" type="number" value={usdtAmount} onChange={(e) => setUsdtAmount(e.target.value)} placeholder="0.00" className="font-mono mt-2" />
+                <Input dir="ltr" type="number" value={usdtAmount} onChange={(e) => setUsdtAmount(e.target.value)} placeholder="0.00" className="font-mono mt-2" disabled={!usdtAddress} />
               </div>
-              <Button className="w-full" onClick={() => submit("usdt")} disabled={create.isPending}>
+              <Button className="w-full" onClick={() => submit("usdt")} disabled={create.isPending || !usdtAddress}>
                 {create.isPending && <Loader2 className="w-4 h-4 ml-2 animate-spin" />}
                 تأكيد إيداع USDT
               </Button>

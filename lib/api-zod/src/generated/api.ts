@@ -8,6 +8,53 @@
 import * as zod from "zod";
 
 /**
+ * @summary Register a new end-user account (creates wallet)
+ */
+export const registerUserBodyNameMin = 2;
+
+export const registerUserBodyPasswordMin = 8;
+
+export const RegisterUserBody = zod.object({
+  name: zod.string().min(registerUserBodyNameMin),
+  phone: zod
+    .string()
+    .describe("Libyan mobile, e.g. 0911234567 or +218911234567"),
+  password: zod.string().min(registerUserBodyPasswordMin),
+});
+
+/**
+ * @summary End-user login (phone + password)
+ */
+export const UserLoginBody = zod.object({
+  phone: zod.string(),
+  password: zod.string(),
+});
+
+export const UserLoginResponse = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  phone: zod.string(),
+  status: zod.enum(["active", "frozen"]),
+});
+
+/**
+ * @summary End the user session
+ */
+export const UserLogoutResponse = zod.object({
+  ok: zod.boolean(),
+});
+
+/**
+ * @summary Current user session info
+ */
+export const GetUserSessionResponse = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  phone: zod.string(),
+  status: zod.enum(["active", "frozen"]),
+});
+
+/**
  * @summary Admin login (email + password)
  */
 export const AdminLoginBody = zod.object({
@@ -69,6 +116,13 @@ export const GetMarketPriceResponse = zod.object({
   sellPrice: zod.number().describe("Price user receives per 1 USDT (LYD)"),
   source: zod.string(),
   updatedAt: zod.coerce.date(),
+});
+
+/**
+ * @summary Public settings exposed to end-users (e.g., USDT deposit address)
+ */
+export const GetPublicSettingsResponse = zod.object({
+  usdtDepositAddress: zod.string(),
 });
 
 /**
@@ -313,6 +367,7 @@ export const GetPriceSettingsResponse = zod.object({
   buyMarginPercent: zod.number(),
   sellMarginPercent: zod.number(),
   manualPrice: zod.number().nullish(),
+  usdtDepositAddress: zod.string(),
   dailyTradeLimitLyd: zod.number(),
   updatedAt: zod.coerce.date(),
 });
@@ -328,6 +383,7 @@ export const UpdatePriceSettingsBody = zod.object({
   buyMarginPercent: zod.number().optional(),
   sellMarginPercent: zod.number().optional(),
   manualPrice: zod.number().nullish(),
+  usdtDepositAddress: zod.string().optional(),
   dailyTradeLimitLyd: zod.number().optional(),
 });
 
@@ -339,6 +395,7 @@ export const UpdatePriceSettingsResponse = zod.object({
   buyMarginPercent: zod.number(),
   sellMarginPercent: zod.number(),
   manualPrice: zod.number().nullish(),
+  usdtDepositAddress: zod.string(),
   dailyTradeLimitLyd: zod.number(),
   updatedAt: zod.coerce.date(),
 });

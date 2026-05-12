@@ -4,7 +4,7 @@ import session from "express-session";
 import pinoHttp from "pino-http";
 import router from "./routes";
 import { logger } from "./lib/logger";
-import { requireAdmin } from "./lib/auth";
+import { requireAdmin, requireUser } from "./lib/auth";
 
 const app: Express = express();
 
@@ -46,9 +46,20 @@ app.use(
   }),
 );
 
+// Public paths that don't require any session
+const PUBLIC_PREFIXES = ["/api/healthz", "/api/auth/", "/api/market/"];
+
 // Gate every admin endpoint behind admin session
 app.use("/api/admin", (req: Request, res: Response, next: NextFunction) => {
   requireAdmin(req, res, next);
+});
+
+// Gate non-public, non-admin /api routes behind user session
+app.use("/api", (req: Request, res: Response, next: NextFunction) => {
+  const fullPath = "/api" + req.path;
+  if (PUBLIC_PREFIXES.some((p) => fullPath === p || fullPath.startsWith(p))) return next();
+  if (fullPath.startsWith("/api/admin")) return next(); // already gated above
+  requireUser(req, res, next);
 });
 
 app.use("/api", router);

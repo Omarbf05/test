@@ -27,8 +27,78 @@ tags:
   - name: admin
     description: Admin panel operations
   - name: auth
-    description: Admin authentication
+    description: Authentication (admin and end-user)
 paths:
+  /auth/register:
+    post:
+      operationId: registerUser
+      tags: [auth]
+      summary: Register a new end-user account (creates wallet)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserRegisterInput"
+      responses:
+        "201":
+          description: Created and logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserSession"
+        "400":
+          description: Validation error
+
+  /auth/login:
+    post:
+      operationId: userLogin
+      tags: [auth]
+      summary: End-user login (phone + password)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserLoginInput"
+      responses:
+        "200":
+          description: Authenticated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserSession"
+        "401":
+          description: Invalid credentials
+
+  /auth/logout:
+    post:
+      operationId: userLogout
+      tags: [auth]
+      summary: End the user session
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminLogoutResult"
+
+  /auth/me:
+    get:
+      operationId: getUserSession
+      tags: [auth]
+      summary: Current user session info
+      responses:
+        "200":
+          description: Session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserSession"
+        "401":
+          description: Not authenticated
+
   /auth/admin/login:
     post:
       operationId: adminLogin
@@ -116,6 +186,19 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/MarketPrice"
+
+  /market/public-settings:
+    get:
+      operationId: getPublicSettings
+      tags: [market]
+      summary: Public settings exposed to end-users (e.g., USDT deposit address)
+      responses:
+        "200":
+          description: Public settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublicSettings"
 
   /market/history:
     get:
@@ -454,6 +537,32 @@ components:
       properties:
         ok: { type: boolean }
 
+    UserRegisterInput:
+      type: object
+      required: [name, phone, password]
+      properties:
+        name: { type: string, minLength: 2 }
+        phone: { type: string, description: "Libyan mobile, e.g. 0911234567 or +218911234567" }
+        password: { type: string, minLength: 8 }
+
+    UserLoginInput:
+      type: object
+      required: [phone, password]
+      properties:
+        phone: { type: string }
+        password: { type: string }
+
+    UserSession:
+      type: object
+      required: [id, name, phone, status]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        phone: { type: string }
+        status:
+          type: string
+          enum: [active, frozen]
+
     HealthStatus:
       type: object
       required: [status]
@@ -677,7 +786,7 @@ components:
 
     PriceSettings:
       type: object
-      required: [autoPricing, source, floosApiUrl, intervalSeconds, buyMarginPercent, sellMarginPercent, dailyTradeLimitLyd, updatedAt]
+      required: [autoPricing, source, floosApiUrl, intervalSeconds, buyMarginPercent, sellMarginPercent, usdtDepositAddress, dailyTradeLimitLyd, updatedAt]
       properties:
         autoPricing: { type: boolean }
         source:
@@ -688,6 +797,7 @@ components:
         buyMarginPercent: { type: number }
         sellMarginPercent: { type: number }
         manualPrice: { type: ["number", "null"] }
+        usdtDepositAddress: { type: string }
         dailyTradeLimitLyd: { type: number }
         updatedAt: { type: string, format: date-time }
 
@@ -703,4 +813,11 @@ components:
         buyMarginPercent: { type: number }
         sellMarginPercent: { type: number }
         manualPrice: { type: ["number", "null"] }
+        usdtDepositAddress: { type: string }
         dailyTradeLimitLyd: { type: number }
+
+    PublicSettings:
+      type: object
+      required: [usdtDepositAddress]
+      properties:
+        usdtDepositAddress: { type: string }

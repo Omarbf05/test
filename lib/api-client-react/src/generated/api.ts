@@ -31,10 +31,14 @@ import type {
   PriceSettings,
   PriceSettingsUpdate,
   PriceTick,
+  PublicSettings,
   QuoteInput,
   TradeInput,
   TradeQuote,
   Transaction,
+  UserLoginInput,
+  UserRegisterInput,
+  UserSession,
   UserStatusUpdate,
   UserWithWallet,
   VolumePoint,
@@ -49,6 +53,334 @@ type AwaitedInput<T> = PromiseLike<T> | T;
 type Awaited<O> = O extends AwaitedInput<infer T> ? T : never;
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
+
+/**
+ * @summary Register a new end-user account (creates wallet)
+ */
+export const getRegisterUserUrl = () => {
+  return `/api/auth/register`;
+};
+
+export const registerUser = async (
+  userRegisterInput: UserRegisterInput,
+  options?: RequestInit,
+): Promise<UserSession> => {
+  return customFetch<UserSession>(getRegisterUserUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(userRegisterInput),
+  });
+};
+
+export const getRegisterUserMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof registerUser>>,
+    TError,
+    { data: BodyType<UserRegisterInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof registerUser>>,
+  TError,
+  { data: BodyType<UserRegisterInput> },
+  TContext
+> => {
+  const mutationKey = ["registerUser"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof registerUser>>,
+    { data: BodyType<UserRegisterInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return registerUser(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RegisterUserMutationResult = NonNullable<
+  Awaited<ReturnType<typeof registerUser>>
+>;
+export type RegisterUserMutationBody = BodyType<UserRegisterInput>;
+export type RegisterUserMutationError = ErrorType<void>;
+
+/**
+ * @summary Register a new end-user account (creates wallet)
+ */
+export const useRegisterUser = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof registerUser>>,
+    TError,
+    { data: BodyType<UserRegisterInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof registerUser>>,
+  TError,
+  { data: BodyType<UserRegisterInput> },
+  TContext
+> => {
+  return useMutation(getRegisterUserMutationOptions(options));
+};
+
+/**
+ * @summary End-user login (phone + password)
+ */
+export const getUserLoginUrl = () => {
+  return `/api/auth/login`;
+};
+
+export const userLogin = async (
+  userLoginInput: UserLoginInput,
+  options?: RequestInit,
+): Promise<UserSession> => {
+  return customFetch<UserSession>(getUserLoginUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(userLoginInput),
+  });
+};
+
+export const getUserLoginMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof userLogin>>,
+    TError,
+    { data: BodyType<UserLoginInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof userLogin>>,
+  TError,
+  { data: BodyType<UserLoginInput> },
+  TContext
+> => {
+  const mutationKey = ["userLogin"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof userLogin>>,
+    { data: BodyType<UserLoginInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return userLogin(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UserLoginMutationResult = NonNullable<
+  Awaited<ReturnType<typeof userLogin>>
+>;
+export type UserLoginMutationBody = BodyType<UserLoginInput>;
+export type UserLoginMutationError = ErrorType<void>;
+
+/**
+ * @summary End-user login (phone + password)
+ */
+export const useUserLogin = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof userLogin>>,
+    TError,
+    { data: BodyType<UserLoginInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof userLogin>>,
+  TError,
+  { data: BodyType<UserLoginInput> },
+  TContext
+> => {
+  return useMutation(getUserLoginMutationOptions(options));
+};
+
+/**
+ * @summary End the user session
+ */
+export const getUserLogoutUrl = () => {
+  return `/api/auth/logout`;
+};
+
+export const userLogout = async (
+  options?: RequestInit,
+): Promise<AdminLogoutResult> => {
+  return customFetch<AdminLogoutResult>(getUserLogoutUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getUserLogoutMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof userLogout>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof userLogout>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = ["userLogout"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof userLogout>>,
+    void
+  > = () => {
+    return userLogout(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UserLogoutMutationResult = NonNullable<
+  Awaited<ReturnType<typeof userLogout>>
+>;
+
+export type UserLogoutMutationError = ErrorType<unknown>;
+
+/**
+ * @summary End the user session
+ */
+export const useUserLogout = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof userLogout>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof userLogout>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(getUserLogoutMutationOptions(options));
+};
+
+/**
+ * @summary Current user session info
+ */
+export const getGetUserSessionUrl = () => {
+  return `/api/auth/me`;
+};
+
+export const getUserSession = async (
+  options?: RequestInit,
+): Promise<UserSession> => {
+  return customFetch<UserSession>(getGetUserSessionUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetUserSessionQueryKey = () => {
+  return [`/api/auth/me`] as const;
+};
+
+export const getGetUserSessionQueryOptions = <
+  TData = Awaited<ReturnType<typeof getUserSession>>,
+  TError = ErrorType<void>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getUserSession>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetUserSessionQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getUserSession>>> = ({
+    signal,
+  }) => getUserSession({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getUserSession>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetUserSessionQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getUserSession>>
+>;
+export type GetUserSessionQueryError = ErrorType<void>;
+
+/**
+ * @summary Current user session info
+ */
+
+export function useGetUserSession<
+  TData = Awaited<ReturnType<typeof getUserSession>>,
+  TError = ErrorType<void>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getUserSession>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetUserSessionQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 /**
  * @summary Admin login (email + password)
@@ -497,6 +829,81 @@ export function useGetMarketPrice<
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetMarketPriceQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Public settings exposed to end-users (e.g., USDT deposit address)
+ */
+export const getGetPublicSettingsUrl = () => {
+  return `/api/market/public-settings`;
+};
+
+export const getPublicSettings = async (
+  options?: RequestInit,
+): Promise<PublicSettings> => {
+  return customFetch<PublicSettings>(getGetPublicSettingsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetPublicSettingsQueryKey = () => {
+  return [`/api/market/public-settings`] as const;
+};
+
+export const getGetPublicSettingsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getPublicSettings>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getPublicSettings>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetPublicSettingsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getPublicSettings>>
+  > = ({ signal }) => getPublicSettings({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getPublicSettings>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetPublicSettingsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getPublicSettings>>
+>;
+export type GetPublicSettingsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Public settings exposed to end-users (e.g., USDT deposit address)
+ */
+
+export function useGetPublicSettings<
+  TData = Awaited<ReturnType<typeof getPublicSettings>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getPublicSettings>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetPublicSettingsQueryOptions(options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

@@ -33,6 +33,7 @@ export default function PriceEngine() {
     intervalSeconds: 15,
     buyMarginPercent: 2,
     manualPrice: "" as string,
+    usdtDepositAddress: "",
     dailyTradeLimitLyd: 100000,
   });
 
@@ -45,6 +46,7 @@ export default function PriceEngine() {
         intervalSeconds: settings.intervalSeconds,
         buyMarginPercent: settings.buyMarginPercent,
         manualPrice: settings.manualPrice == null ? "" : String(settings.manualPrice),
+        usdtDepositAddress: settings.usdtDepositAddress ?? "",
         dailyTradeLimitLyd: settings.dailyTradeLimitLyd,
       });
     }
@@ -61,6 +63,7 @@ export default function PriceEngine() {
           buyMarginPercent: form.buyMarginPercent,
           sellMarginPercent: 0,
           manualPrice: form.manualPrice ? Number(form.manualPrice) : null,
+          usdtDepositAddress: form.usdtDepositAddress,
           dailyTradeLimitLyd: form.dailyTradeLimitLyd,
         },
       },
@@ -154,6 +157,11 @@ export default function PriceEngine() {
             <div>
               <Label>حد التداول اليومي (LYD)</Label>
               <Input dir="ltr" type="number" value={form.dailyTradeLimitLyd} onChange={(e) => setForm({ ...form, dailyTradeLimitLyd: Number(e.target.value) })} className="font-mono mt-2" />
+            </div>
+            <div className="md:col-span-2">
+              <Label>عنوان إيداع USDT (شبكة TRC20)</Label>
+              <Input dir="ltr" value={form.usdtDepositAddress} onChange={(e) => setForm({ ...form, usdtDepositAddress: e.target.value })} placeholder="TXxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" className="font-mono mt-2 text-sm" />
+              <p className="text-xs text-muted-foreground mt-1">يظهر للعملاء في صفحة الإيداع. اتركه فارغاً لتعطيل إيداع USDT.</p>
             </div>
           </div>
 

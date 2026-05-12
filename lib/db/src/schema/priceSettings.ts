@@ -9,6 +9,7 @@ export const priceSettingsTable = pgTable("price_settings", {
   buyMarginPercent: numeric("buy_margin_percent", { precision: 8, scale: 4 }).notNull().default("2.0"),
   sellMarginPercent: numeric("sell_margin_percent", { precision: 8, scale: 4 }).notNull().default("0"),
   manualPrice: numeric("manual_price", { precision: 20, scale: 6 }).notNull().default("5.45"),
+  usdtDepositAddress: text("usdt_deposit_address").notNull().default(""),
   dailyTradeLimitLyd: numeric("daily_trade_limit_lyd", { precision: 20, scale: 4 }).notNull().default("100000"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });

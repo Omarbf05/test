@@ -1,6 +1,8 @@
 import { Link, useLocation } from "wouter";
-import { useGetMe, useGetMarketPrice } from "@workspace/api-client-react";
-import { Loader2, LayoutDashboard, ArrowDownUp, Receipt, ArrowDownToLine, ArrowUpFromLine, Settings, Users, ArrowRightLeft, ShieldAlert } from "lucide-react";
+import { useGetMe, useGetMarketPrice, useUserLogout } from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { LayoutDashboard, ArrowDownUp, Receipt, ArrowDownToLine, ArrowUpFromLine, ShieldAlert, LogOut } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useEffect, useRef, useState } from "react";
 
@@ -50,6 +52,11 @@ const navItems = [
 export function UserLayout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
   const { data: account } = useGetMe();
+  const qc = useQueryClient();
+  const logout = useUserLogout();
+  const handleLogout = () => {
+    logout.mutate(undefined, { onSuccess: () => qc.invalidateQueries() });
+  };
 
   return (
     <div className="flex min-h-screen w-full bg-background flex-col md:flex-row">
@@ -83,11 +90,14 @@ export function UserLayout({ children }: { children: React.ReactNode }) {
         {/* Header */}
         <header className="h-16 border-b border-border bg-card/50 backdrop-blur flex items-center justify-between px-6">
           <LiveTicker />
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
             <div className="text-sm">
               <span className="text-muted-foreground">مرحباً، </span>
               <span className="font-semibold">{account?.user.name ?? "..."}</span>
             </div>
+            <Button variant="ghost" size="sm" onClick={handleLogout} disabled={logout.isPending} title="تسجيل خروج">
+              <LogOut className="w-4 h-4" />
+            </Button>
           </div>
         </header>
         

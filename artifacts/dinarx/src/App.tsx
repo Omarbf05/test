@@ -1,6 +1,7 @@
 import { UserLayout } from "@/components/layouts/UserLayout";
 import { AdminLayout } from "@/components/layouts/AdminLayout";
 import { AdminGate } from "@/components/AdminGate";
+import { UserGate } from "@/components/UserGate";
 import { Switch, Route, Router as WouterRouter } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -40,6 +41,7 @@ function Router() {
         </AdminGate>
       </Route>
       <Route path="/" nest>
+        <UserGate>
         <UserLayout>
           <Switch>
             <Route path="/" component={Dashboard} />
@@ -51,6 +53,7 @@ function Router() {
             <Route component={NotFound} />
           </Switch>
         </UserLayout>
+        </UserGate>
       </Route>
     </Switch>
   );

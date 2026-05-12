@@ -16,5 +16,6 @@ export interface PriceSettingsUpdate {
   sellMarginPercent?: number;
   /** @nullable */
   manualPrice?: number | null;
+  usdtDepositAddress?: string;
   dailyTradeLimitLyd?: number;
 }

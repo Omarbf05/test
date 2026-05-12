@@ -2,19 +2,20 @@ import { Router, type IRouter } from "express";
 import { db, walletsTable, transactionsTable } from "@workspace/db";
 import { desc, eq } from "drizzle-orm";
 import { GetDashboardSummaryResponse } from "@workspace/api-zod";
-import { ensureDemoUser } from "../lib/currentUser";
+import { getSessionUserId, ensureWallet } from "../lib/auth";
 import { getCurrentPrice, getRecentTicks } from "../lib/priceEngine";
 
 const router: IRouter = Router();
 
-router.get("/dashboard/summary", async (_req, res): Promise<void> => {
-  const u = await ensureDemoUser();
-  const [wallet] = await db.select().from(walletsTable).where(eq(walletsTable.userId, u.id));
+router.get("/dashboard/summary", async (req, res): Promise<void> => {
+  const userId = getSessionUserId(req);
+  await ensureWallet(userId);
+  const [wallet] = await db.select().from(walletsTable).where(eq(walletsTable.userId, userId));
   const ticks = await getRecentTicks(60);
   const recent = await db
     .select()
     .from(transactionsTable)
-    .where(eq(transactionsTable.userId, u.id))
+    .where(eq(transactionsTable.userId, userId))
     .orderBy(desc(transactionsTable.createdAt))
     .limit(5);
   const price = await getCurrentPrice();

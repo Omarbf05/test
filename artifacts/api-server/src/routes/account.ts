@@ -2,14 +2,19 @@ import { Router, type IRouter } from "express";
 import { db, usersTable, walletsTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { GetMeResponse } from "@workspace/api-zod";
-import { ensureDemoUser } from "../lib/currentUser";
+import { getSessionUserId, ensureWallet } from "../lib/auth";
 
 const router: IRouter = Router();
 
-router.get("/me", async (_req, res): Promise<void> => {
-  const u = await ensureDemoUser();
-  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, u.id));
-  const [wallet] = await db.select().from(walletsTable).where(eq(walletsTable.userId, u.id));
+router.get("/me", async (req, res): Promise<void> => {
+  const userId = getSessionUserId(req);
+  const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId));
+  if (!user) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+  await ensureWallet(userId);
+  const [wallet] = await db.select().from(walletsTable).where(eq(walletsTable.userId, userId));
   res.json(
     GetMeResponse.parse({
       user: {
