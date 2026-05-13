@@ -319,6 +319,81 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AdminSettings" }
+  /market/payment-methods:
+    get:
+      operationId: listPublicPaymentMethods
+      tags: [market]
+      parameters:
+        - name: type
+          in: query
+          required: false
+          schema: { type: string, enum: [buy, sell] }
+      responses:
+        "200":
+          description: enabled methods
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/PublicPaymentMethod" }
+
+  /admin/payment-methods:
+    get:
+      operationId: listPaymentMethods
+      tags: [admin]
+      responses:
+        "200":
+          description: list
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/PaymentMethod" }
+    post:
+      operationId: createPaymentMethod
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PaymentMethodInput" }
+      responses:
+        "201":
+          description: created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaymentMethod" }
+        "400": { description: validation error }
+  /admin/payment-methods/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: integer }
+    patch:
+      operationId: updatePaymentMethod
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PaymentMethodUpdate" }
+      responses:
+        "200":
+          description: updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PaymentMethod" }
+    delete:
+      operationId: deletePaymentMethod
+      tags: [admin]
+      responses:
+        "200":
+          description: deleted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OkResult" }
+
   /admin/activity-log:
     get:
       operationId: listActivityLog
@@ -664,3 +739,88 @@ components:
         targetId: { type: ["integer", "null"] }
         details: { type: ["string", "null"] }
         createdAt: { type: string, format: date-time }
+
+    PublicPaymentMethod:
+      type: object
+      required:
+        [code, label, kind, priceMode, accountName, accountNumber, iban, phone, address, instructions]
+      properties:
+        code: { type: string }
+        label: { type: string }
+        kind: { type: string, enum: [buy, sell, both] }
+        priceMode: { type: string, enum: [bank_transfer, regular] }
+        accountName: { type: string }
+        accountNumber: { type: string }
+        iban: { type: string }
+        phone: { type: string }
+        address: { type: string }
+        instructions: { type: string }
+
+    PaymentMethod:
+      type: object
+      required:
+        [
+          id,
+          code,
+          label,
+          kind,
+          priceMode,
+          accountName,
+          accountNumber,
+          iban,
+          phone,
+          address,
+          instructions,
+          isActive,
+          sortOrder,
+          createdAt,
+          updatedAt,
+        ]
+      properties:
+        id: { type: integer }
+        code: { type: string }
+        label: { type: string }
+        kind: { type: string, enum: [buy, sell, both] }
+        priceMode: { type: string, enum: [bank_transfer, regular] }
+        accountName: { type: string }
+        accountNumber: { type: string }
+        iban: { type: string }
+        phone: { type: string }
+        address: { type: string }
+        instructions: { type: string }
+        isActive: { type: boolean }
+        sortOrder: { type: integer }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    PaymentMethodInput:
+      type: object
+      required: [code, label]
+      properties:
+        code: { type: string, minLength: 1, maxLength: 50 }
+        label: { type: string, minLength: 1, maxLength: 100 }
+        kind: { type: string, enum: [buy, sell, both] }
+        priceMode: { type: string, enum: [bank_transfer, regular] }
+        accountName: { type: string }
+        accountNumber: { type: string }
+        iban: { type: string }
+        phone: { type: string }
+        address: { type: string }
+        instructions: { type: string }
+        isActive: { type: boolean }
+        sortOrder: { type: integer }
+
+    PaymentMethodUpdate:
+      type: object
+      properties:
+        label: { type: string, minLength: 1, maxLength: 100 }
+        kind: { type: string, enum: [buy, sell, both] }
+        priceMode: { type: string, enum: [bank_transfer, regular] }
+        accountName: { type: string }
+        accountNumber: { type: string }
+        iban: { type: string }
+        phone: { type: string }
+        address: { type: string }
+        instructions: { type: string }
+        isActive: { type: boolean }
+        sortOrder: { type: integer }

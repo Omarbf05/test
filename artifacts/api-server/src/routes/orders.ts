@@ -1,6 +1,6 @@
 import { Router, type IRouter } from "express";
-import { db, ordersTable } from "@workspace/db";
-import { and, desc, eq } from "drizzle-orm";
+import { db, ordersTable, paymentMethodsTable } from "@workspace/db";
+import { and, desc, eq, or } from "drizzle-orm";
 import {
   CreateOrderBody,
   ListMyOrdersResponse,
@@ -32,24 +32,32 @@ router.post("/orders", async (req, res): Promise<void> => {
     return;
   }
 
-  const allowed = (data.type === "buy" ? settings.paymentMethodsBuy : settings.paymentMethodsSell)
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
-  if (!allowed.includes(data.paymentMethod)) {
+  // Validate the selected method against payment_methods table:
+  // it must exist, be active, and support the order's type (kind = type | both).
+  const [method] = await db
+    .select()
+    .from(paymentMethodsTable)
+    .where(
+      and(
+        eq(paymentMethodsTable.code, data.paymentMethod),
+        eq(paymentMethodsTable.isActive, true),
+        or(eq(paymentMethodsTable.kind, data.type), eq(paymentMethodsTable.kind, "both"))!,
+      ),
+    );
+  if (!method) {
     res.status(400).json({ error: "وسيلة الدفع غير متاحة" });
     return;
   }
 
   const price = await getCurrentPrice();
-  // Pricing rule:
-  //   SELL                         → rate = sellPrice (raw API price)
-  //   BUY via bank_transfer        → rate = sellPrice + bankTransferBuyMarkup (absolute LYD)
-  //   BUY via other payment method → rate = buyPrice (sellPrice + buyMarginPercent%)
+  // Pricing rule (driven by the method's priceMode):
+  //   SELL                                 → rate = sellPrice (raw API price)
+  //   BUY with priceMode=bank_transfer     → rate = sellPrice + bankTransferBuyMarkup (absolute LYD)
+  //   BUY with priceMode=regular           → rate = buyPrice (sellPrice + buyMarginPercent%)
   let rate: number;
   if (data.type === "sell") {
     rate = price.sellPrice;
-  } else if (data.paymentMethod === "bank_transfer") {
+  } else if (method.priceMode === "bank_transfer") {
     const markup = Number(settings.bankTransferBuyMarkup) || 0;
     rate = +(price.sellPrice + markup).toFixed(4);
   } else {

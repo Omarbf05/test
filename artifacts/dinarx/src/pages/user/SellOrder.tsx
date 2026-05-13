@@ -4,6 +4,7 @@ import {
   useGetMarketPrice,
   useGetPublicSettings,
   useCreateOrder,
+  useListPublicPaymentMethods,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,7 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, ArrowUpFromLine, AlertTriangle, Copy } from "lucide-react";
-import { PAYMENT_LABEL, fmtLyd } from "@/lib/orderHelpers";
+import { fmtLyd } from "@/lib/orderHelpers";
 
 export default function SellOrder() {
   const { toast } = useToast();
@@ -26,6 +27,10 @@ export default function SellOrder() {
   const { data: pub } = useGetPublicSettings({
     query: { queryKey: ["/api/market/public-settings"] as const },
   });
+  const { data: methods } = useListPublicPaymentMethods(
+    { type: "sell" },
+    { query: { queryKey: ["/api/market/payment-methods", "sell"] as const } },
+  );
   const create = useCreateOrder();
 
   const [amountUsdt, setAmountUsdt] = useState("");
@@ -180,16 +185,21 @@ export default function SellOrder() {
             <div>
               <Label>طريقة استلام الدينار</Label>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2">
-                {(pub?.paymentMethodsSell ?? []).map((m) => (
+                {(methods ?? []).map((m) => (
                   <Button
-                    key={m}
+                    key={m.code}
                     type="button"
-                    variant={paymentMethod === m ? "default" : "outline"}
-                    onClick={() => setPaymentMethod(m)}
+                    variant={paymentMethod === m.code ? "default" : "outline"}
+                    onClick={() => setPaymentMethod(m.code)}
                   >
-                    {PAYMENT_LABEL[m] ?? m}
+                    {m.label}
                   </Button>
                 ))}
+                {methods && methods.length === 0 && (
+                  <p className="text-xs text-muted-foreground sm:col-span-3">
+                    لا توجد طرق استلام مفعّلة حالياً.
+                  </p>
+                )}
               </div>
             </div>
 

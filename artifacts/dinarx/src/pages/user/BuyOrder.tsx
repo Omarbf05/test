@@ -5,6 +5,7 @@ import {
   useGetPublicSettings,
   useCreateOrder,
   useUploadFile,
+  useListPublicPaymentMethods,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,8 +15,8 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, Upload, CheckCircle2, ArrowDownToLine, AlertTriangle } from "lucide-react";
-import { fileToBase64, PAYMENT_LABEL, fmtUsdt } from "@/lib/orderHelpers";
+import { Loader2, Upload, CheckCircle2, ArrowDownToLine, AlertTriangle, Copy } from "lucide-react";
+import { fileToBase64, fmtUsdt } from "@/lib/orderHelpers";
 
 export default function BuyOrder() {
   const { toast } = useToast();
@@ -27,6 +28,10 @@ export default function BuyOrder() {
   const { data: pub } = useGetPublicSettings({
     query: { queryKey: ["/api/market/public-settings"] as const },
   });
+  const { data: methods } = useListPublicPaymentMethods(
+    { type: "buy" },
+    { query: { queryKey: ["/api/market/payment-methods", "buy"] as const } },
+  );
   const upload = useUploadFile();
   const create = useCreateOrder();
 
@@ -36,16 +41,27 @@ export default function BuyOrder() {
   const [proofName, setProofName] = useState<string>("");
   const [notes, setNotes] = useState("");
 
-  // Effective per-USDT rate depends on the selected payment method:
-  //   bank_transfer → sellPrice + bankTransferBuyMarkup
-  //   anything else → buyPrice (with the configured % margin)
+  const selectedMethod = useMemo(
+    () => methods?.find((m) => m.code === paymentMethod) ?? null,
+    [methods, paymentMethod],
+  );
+
+  // Effective per-USDT rate mirrors the server rule based on the selected
+  // method's priceMode (so any admin-configured "bank transfer"–style method
+  // shows the correct quote, not just the legacy code).
   const rate = useMemo(() => {
     if (!price) return 0;
-    if (paymentMethod === "bank_transfer" && pub) {
+    if (selectedMethod?.priceMode === "bank_transfer" && pub) {
       return +(price.sellPrice + (pub.bankTransferBuyMarkup ?? 0)).toFixed(4);
     }
     return price.buyPrice;
-  }, [price, pub, paymentMethod]);
+  }, [price, pub, selectedMethod]);
+
+  const copy = async (text: string) => {
+    if (!text) return;
+    await navigator.clipboard.writeText(text);
+    toast({ title: "تم النسخ" });
+  };
   const usdtPreview = useMemo(() => {
     const n = Number(amountLyd);
     if (!n || !rate) return 0;
@@ -177,24 +193,65 @@ export default function BuyOrder() {
             <div>
               <Label>وسيلة الدفع</Label>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2">
-                {(pub?.paymentMethodsBuy ?? []).map((m) => (
+                {(methods ?? []).map((m) => (
                   <Button
-                    key={m}
+                    key={m.code}
                     type="button"
-                    variant={paymentMethod === m ? "default" : "outline"}
-                    onClick={() => setPaymentMethod(m)}
+                    variant={paymentMethod === m.code ? "default" : "outline"}
+                    onClick={() => setPaymentMethod(m.code)}
                   >
-                    {PAYMENT_LABEL[m] ?? m}
+                    {m.label}
                   </Button>
                 ))}
+                {methods && methods.length === 0 && (
+                  <p className="text-xs text-muted-foreground sm:col-span-3">
+                    لا توجد طرق دفع مفعّلة حالياً.
+                  </p>
+                )}
               </div>
             </div>
 
-            {pub?.bankInstructions && (
+            {selectedMethod && (
               <Alert>
-                <AlertDescription className="whitespace-pre-wrap text-sm">
-                  <div className="font-semibold mb-1">تعليمات الدفع</div>
-                  {pub.bankInstructions}
+                <AlertDescription className="text-sm space-y-2">
+                  <div className="font-semibold">بيانات الدفع — {selectedMethod.label}</div>
+                  <div className="grid grid-cols-1 gap-1.5">
+                    {selectedMethod.accountName && (
+                      <DetailRow label="اسم الحساب" value={selectedMethod.accountName} />
+                    )}
+                    {selectedMethod.accountNumber && (
+                      <DetailRow
+                        label="رقم الحساب"
+                        value={selectedMethod.accountNumber}
+                        ltr
+                        onCopy={() => copy(selectedMethod.accountNumber)}
+                      />
+                    )}
+                    {selectedMethod.iban && (
+                      <DetailRow
+                        label="IBAN"
+                        value={selectedMethod.iban}
+                        ltr
+                        onCopy={() => copy(selectedMethod.iban)}
+                      />
+                    )}
+                    {selectedMethod.phone && (
+                      <DetailRow
+                        label="الهاتف"
+                        value={selectedMethod.phone}
+                        ltr
+                        onCopy={() => copy(selectedMethod.phone)}
+                      />
+                    )}
+                    {selectedMethod.address && (
+                      <DetailRow label="العنوان" value={selectedMethod.address} />
+                    )}
+                  </div>
+                  {selectedMethod.instructions && (
+                    <p className="whitespace-pre-wrap text-muted-foreground text-xs pt-1 border-t border-border/50">
+                      {selectedMethod.instructions}
+                    </p>
+                  )}
                 </AlertDescription>
               </Alert>
             )}
@@ -249,6 +306,35 @@ export default function BuyOrder() {
           </form>
         </CardContent>
       </Card>
+    </div>
+  );
+}
+
+function DetailRow({
+  label,
+  value,
+  ltr,
+  onCopy,
+}: {
+  label: string;
+  value: string;
+  ltr?: boolean;
+  onCopy?: () => void;
+}) {
+  return (
+    <div className="flex items-center gap-2 bg-muted/60 rounded px-2 py-1">
+      <span className="text-xs text-muted-foreground w-20 shrink-0">{label}</span>
+      <span
+        className={`flex-1 text-sm font-mono ${ltr ? "" : ""}`}
+        {...(ltr ? { dir: "ltr" } : {})}
+      >
+        {ltr ? <bdi dir="ltr">{value}</bdi> : value}
+      </span>
+      {onCopy && (
+        <Button type="button" size="icon" variant="ghost" onClick={onCopy} className="h-7 w-7">
+          <Copy className="w-3.5 h-3.5" />
+        </Button>
+      )}
     </div>
   );
 }

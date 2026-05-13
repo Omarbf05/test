@@ -324,8 +324,160 @@ export interface ActivityLogEntry {
   createdAt: string;
 }
 
+export type PublicPaymentMethodKind =
+  (typeof PublicPaymentMethodKind)[keyof typeof PublicPaymentMethodKind];
+
+export const PublicPaymentMethodKind = {
+  buy: "buy",
+  sell: "sell",
+  both: "both",
+} as const;
+
+export type PublicPaymentMethodPriceMode =
+  (typeof PublicPaymentMethodPriceMode)[keyof typeof PublicPaymentMethodPriceMode];
+
+export const PublicPaymentMethodPriceMode = {
+  bank_transfer: "bank_transfer",
+  regular: "regular",
+} as const;
+
+export interface PublicPaymentMethod {
+  code: string;
+  label: string;
+  kind: PublicPaymentMethodKind;
+  priceMode: PublicPaymentMethodPriceMode;
+  accountName: string;
+  accountNumber: string;
+  iban: string;
+  phone: string;
+  address: string;
+  instructions: string;
+}
+
+export type PaymentMethodKind =
+  (typeof PaymentMethodKind)[keyof typeof PaymentMethodKind];
+
+export const PaymentMethodKind = {
+  buy: "buy",
+  sell: "sell",
+  both: "both",
+} as const;
+
+export type PaymentMethodPriceMode =
+  (typeof PaymentMethodPriceMode)[keyof typeof PaymentMethodPriceMode];
+
+export const PaymentMethodPriceMode = {
+  bank_transfer: "bank_transfer",
+  regular: "regular",
+} as const;
+
+export interface PaymentMethod {
+  id: number;
+  code: string;
+  label: string;
+  kind: PaymentMethodKind;
+  priceMode: PaymentMethodPriceMode;
+  accountName: string;
+  accountNumber: string;
+  iban: string;
+  phone: string;
+  address: string;
+  instructions: string;
+  isActive: boolean;
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type PaymentMethodInputKind =
+  (typeof PaymentMethodInputKind)[keyof typeof PaymentMethodInputKind];
+
+export const PaymentMethodInputKind = {
+  buy: "buy",
+  sell: "sell",
+  both: "both",
+} as const;
+
+export type PaymentMethodInputPriceMode =
+  (typeof PaymentMethodInputPriceMode)[keyof typeof PaymentMethodInputPriceMode];
+
+export const PaymentMethodInputPriceMode = {
+  bank_transfer: "bank_transfer",
+  regular: "regular",
+} as const;
+
+export interface PaymentMethodInput {
+  /**
+   * @minLength 1
+   * @maxLength 50
+   */
+  code: string;
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  label: string;
+  kind?: PaymentMethodInputKind;
+  priceMode?: PaymentMethodInputPriceMode;
+  accountName?: string;
+  accountNumber?: string;
+  iban?: string;
+  phone?: string;
+  address?: string;
+  instructions?: string;
+  isActive?: boolean;
+  sortOrder?: number;
+}
+
+export type PaymentMethodUpdateKind =
+  (typeof PaymentMethodUpdateKind)[keyof typeof PaymentMethodUpdateKind];
+
+export const PaymentMethodUpdateKind = {
+  buy: "buy",
+  sell: "sell",
+  both: "both",
+} as const;
+
+export type PaymentMethodUpdatePriceMode =
+  (typeof PaymentMethodUpdatePriceMode)[keyof typeof PaymentMethodUpdatePriceMode];
+
+export const PaymentMethodUpdatePriceMode = {
+  bank_transfer: "bank_transfer",
+  regular: "regular",
+} as const;
+
+export interface PaymentMethodUpdate {
+  /**
+   * @minLength 1
+   * @maxLength 100
+   */
+  label?: string;
+  kind?: PaymentMethodUpdateKind;
+  priceMode?: PaymentMethodUpdatePriceMode;
+  accountName?: string;
+  accountNumber?: string;
+  iban?: string;
+  phone?: string;
+  address?: string;
+  instructions?: string;
+  isActive?: boolean;
+  sortOrder?: number;
+}
+
 export type ListAdminOrdersParams = {
   status?: string;
   type?: string;
   q?: string;
 };
+
+export type ListPublicPaymentMethodsParams = {
+  type?: ListPublicPaymentMethodsType;
+};
+
+export type ListPublicPaymentMethodsType =
+  (typeof ListPublicPaymentMethodsType)[keyof typeof ListPublicPaymentMethodsType];
+
+export const ListPublicPaymentMethodsType = {
+  buy: "buy",
+  sell: "sell",
+} as const;

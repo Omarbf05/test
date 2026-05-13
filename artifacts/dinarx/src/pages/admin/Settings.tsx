@@ -10,7 +10,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
@@ -46,11 +45,8 @@ export default function Settings() {
     usdtDepositAddress: "",
     buyEnabled: true,
     sellEnabled: true,
-    paymentMethodsBuy: "bank_transfer,binance,cash",
-    paymentMethodsSell: "bank_transfer,local_transfer",
     minOrderLyd: 100,
     maxOrderLyd: 100000,
-    bankInstructions: "",
   });
 
   useEffect(() => {
@@ -67,11 +63,8 @@ export default function Settings() {
         usdtDepositAddress: settings.usdtDepositAddress ?? "",
         buyEnabled: settings.buyEnabled,
         sellEnabled: settings.sellEnabled,
-        paymentMethodsBuy: settings.paymentMethodsBuy,
-        paymentMethodsSell: settings.paymentMethodsSell,
         minOrderLyd: settings.minOrderLyd,
         maxOrderLyd: settings.maxOrderLyd,
-        bankInstructions: settings.bankInstructions ?? "",
       });
     }
   }, [settings]);
@@ -91,11 +84,8 @@ export default function Settings() {
           usdtDepositAddress: form.usdtDepositAddress,
           buyEnabled: form.buyEnabled,
           sellEnabled: form.sellEnabled,
-          paymentMethodsBuy: form.paymentMethodsBuy,
-          paymentMethodsSell: form.paymentMethodsSell,
           minOrderLyd: form.minOrderLyd,
           maxOrderLyd: form.maxOrderLyd,
-          bankInstructions: form.bankInstructions,
         },
       },
       {
@@ -290,39 +280,8 @@ export default function Settings() {
                 className="font-mono mt-2"
               />
             </div>
-            <div>
-              <Label>وسائل دفع الشراء</Label>
-              <Input
-                dir="ltr"
-                value={form.paymentMethodsBuy}
-                onChange={(e) => setForm({ ...form, paymentMethodsBuy: e.target.value })}
-                className="font-mono mt-2 text-sm"
-              />
-              <p className="text-xs text-muted-foreground mt-1">
-                مفصولة بفاصلة. مثل: bank_transfer,binance,cash
-              </p>
-            </div>
-            <div>
-              <Label>وسائل استلام البيع</Label>
-              <Input
-                dir="ltr"
-                value={form.paymentMethodsSell}
-                onChange={(e) => setForm({ ...form, paymentMethodsSell: e.target.value })}
-                className="font-mono mt-2 text-sm"
-              />
-            </div>
-            <div className="md:col-span-2">
-              <Label>تعليمات الدفع للمشتري</Label>
-              <Textarea
-                value={form.bankInstructions}
-                onChange={(e) => setForm({ ...form, bankInstructions: e.target.value })}
-                placeholder="مثال: حوّل المبلغ على رقم 218910000000 - اسم: شركة DinarX"
-                rows={4}
-                className="mt-2 text-sm"
-              />
-              <p className="text-xs text-muted-foreground mt-1">
-                تظهر للعملاء عند تقديم طلب شراء.
-              </p>
+            <div className="md:col-span-2 rounded-lg border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
+              لإدارة طرق الدفع وبياناتها (الحسابات، IBAN، التعليمات...) استخدم صفحة "طرق الدفع".
             </div>
           </div>
 

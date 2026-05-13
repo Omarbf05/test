@@ -446,6 +446,112 @@ export const UpdateSettingsResponse = zod.object({
   updatedAt: zod.coerce.date(),
 });
 
+export const ListPublicPaymentMethodsQueryParams = zod.object({
+  type: zod.enum(["buy", "sell"]).optional(),
+});
+
+export const ListPublicPaymentMethodsResponseItem = zod.object({
+  code: zod.string(),
+  label: zod.string(),
+  kind: zod.enum(["buy", "sell", "both"]),
+  priceMode: zod.enum(["bank_transfer", "regular"]),
+  accountName: zod.string(),
+  accountNumber: zod.string(),
+  iban: zod.string(),
+  phone: zod.string(),
+  address: zod.string(),
+  instructions: zod.string(),
+});
+export const ListPublicPaymentMethodsResponse = zod.array(
+  ListPublicPaymentMethodsResponseItem,
+);
+
+export const ListPaymentMethodsResponseItem = zod.object({
+  id: zod.number(),
+  code: zod.string(),
+  label: zod.string(),
+  kind: zod.enum(["buy", "sell", "both"]),
+  priceMode: zod.enum(["bank_transfer", "regular"]),
+  accountName: zod.string(),
+  accountNumber: zod.string(),
+  iban: zod.string(),
+  phone: zod.string(),
+  address: zod.string(),
+  instructions: zod.string(),
+  isActive: zod.boolean(),
+  sortOrder: zod.number(),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+export const ListPaymentMethodsResponse = zod.array(
+  ListPaymentMethodsResponseItem,
+);
+
+export const createPaymentMethodBodyCodeMax = 50;
+
+export const createPaymentMethodBodyLabelMax = 100;
+
+export const CreatePaymentMethodBody = zod.object({
+  code: zod.string().min(1).max(createPaymentMethodBodyCodeMax),
+  label: zod.string().min(1).max(createPaymentMethodBodyLabelMax),
+  kind: zod.enum(["buy", "sell", "both"]).optional(),
+  priceMode: zod.enum(["bank_transfer", "regular"]).optional(),
+  accountName: zod.string().optional(),
+  accountNumber: zod.string().optional(),
+  iban: zod.string().optional(),
+  phone: zod.string().optional(),
+  address: zod.string().optional(),
+  instructions: zod.string().optional(),
+  isActive: zod.boolean().optional(),
+  sortOrder: zod.number().optional(),
+});
+
+export const UpdatePaymentMethodParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const updatePaymentMethodBodyLabelMax = 100;
+
+export const UpdatePaymentMethodBody = zod.object({
+  label: zod.string().min(1).max(updatePaymentMethodBodyLabelMax).optional(),
+  kind: zod.enum(["buy", "sell", "both"]).optional(),
+  priceMode: zod.enum(["bank_transfer", "regular"]).optional(),
+  accountName: zod.string().optional(),
+  accountNumber: zod.string().optional(),
+  iban: zod.string().optional(),
+  phone: zod.string().optional(),
+  address: zod.string().optional(),
+  instructions: zod.string().optional(),
+  isActive: zod.boolean().optional(),
+  sortOrder: zod.number().optional(),
+});
+
+export const UpdatePaymentMethodResponse = zod.object({
+  id: zod.number(),
+  code: zod.string(),
+  label: zod.string(),
+  kind: zod.enum(["buy", "sell", "both"]),
+  priceMode: zod.enum(["bank_transfer", "regular"]),
+  accountName: zod.string(),
+  accountNumber: zod.string(),
+  iban: zod.string(),
+  phone: zod.string(),
+  address: zod.string(),
+  instructions: zod.string(),
+  isActive: zod.boolean(),
+  sortOrder: zod.number(),
+  createdAt: zod.coerce.date(),
+  updatedAt: zod.coerce.date(),
+});
+
+export const DeletePaymentMethodParams = zod.object({
+  id: zod.coerce.number(),
+});
+
+export const DeletePaymentMethodResponse = zod.object({
+  ok: zod.boolean(),
+});
+
 export const ListActivityLogResponseItem = zod.object({
   id: zod.number(),
   adminUserId: zod.number(),

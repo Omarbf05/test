@@ -17,6 +17,7 @@ import AdminDashboard from "@/pages/admin/AdminDashboard";
 import AdminOrders from "@/pages/admin/AdminOrders";
 import Users from "@/pages/admin/Users";
 import Settings from "@/pages/admin/Settings";
+import PaymentMethods from "@/pages/admin/PaymentMethods";
 import ActivityLog from "@/pages/admin/ActivityLog";
 
 const queryClient = new QueryClient();
@@ -31,6 +32,7 @@ function Router() {
               <Route path="/" component={AdminDashboard} />
               <Route path="/orders" component={AdminOrders} />
               <Route path="/users" component={Users} />
+              <Route path="/payment-methods" component={PaymentMethods} />
               <Route path="/settings" component={Settings} />
               <Route path="/activity-log" component={ActivityLog} />
               <Route component={NotFound} />

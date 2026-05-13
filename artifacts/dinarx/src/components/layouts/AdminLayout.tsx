@@ -5,6 +5,7 @@ import {
   ArrowRightLeft,
   Settings,
   ScrollText,
+  CreditCard,
   ArrowLeft,
   LogOut,
   Loader2,
@@ -17,6 +18,7 @@ const navItems = [
   { href: "/", label: "نظرة عامة", icon: LayoutDashboard },
   { href: "/orders", label: "الطلبات", icon: ArrowRightLeft },
   { href: "/users", label: "المستخدمين", icon: Users },
+  { href: "/payment-methods", label: "طرق الدفع", icon: CreditCard },
   { href: "/settings", label: "الإعدادات", icon: Settings },
   { href: "/activity-log", label: "سجلّ النشاط", icon: ScrollText },
 ];
