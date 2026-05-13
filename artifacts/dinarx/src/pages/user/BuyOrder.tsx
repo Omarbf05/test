@@ -36,7 +36,16 @@ export default function BuyOrder() {
   const [proofName, setProofName] = useState<string>("");
   const [notes, setNotes] = useState("");
 
-  const rate = price?.buyPrice ?? 0;
+  // Effective per-USDT rate depends on the selected payment method:
+  //   bank_transfer → sellPrice + bankTransferBuyMarkup
+  //   anything else → buyPrice (with the configured % margin)
+  const rate = useMemo(() => {
+    if (!price) return 0;
+    if (paymentMethod === "bank_transfer" && pub) {
+      return +(price.sellPrice + (pub.bankTransferBuyMarkup ?? 0)).toFixed(4);
+    }
+    return price.buyPrice;
+  }, [price, pub, paymentMethod]);
   const usdtPreview = useMemo(() => {
     const n = Number(amountLyd);
     if (!n || !rate) return 0;

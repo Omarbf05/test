@@ -83,6 +83,11 @@ export const GetPublicSettingsResponse = zod.object({
   bankInstructions: zod.string(),
   buyPrice: zod.number(),
   sellPrice: zod.number(),
+  bankTransferBuyMarkup: zod
+    .number()
+    .describe(
+      "Absolute LYD-per-USDT markup added on top of the sell price for BUY orders paid via bank_transfer.",
+    ),
 });
 
 export const CreateOrderBody = zod.object({
@@ -398,6 +403,7 @@ export const GetSettingsResponse = zod.object({
   minOrderLyd: zod.number(),
   maxOrderLyd: zod.number(),
   bankInstructions: zod.string(),
+  bankTransferBuyMarkup: zod.number(),
   updatedAt: zod.coerce.date(),
 });
 
@@ -417,6 +423,7 @@ export const UpdateSettingsBody = zod.object({
   minOrderLyd: zod.number().optional(),
   maxOrderLyd: zod.number().optional(),
   bankInstructions: zod.string().optional(),
+  bankTransferBuyMarkup: zod.number().optional(),
 });
 
 export const UpdateSettingsResponse = zod.object({
@@ -435,6 +442,7 @@ export const UpdateSettingsResponse = zod.object({
   minOrderLyd: zod.number(),
   maxOrderLyd: zod.number(),
   bankInstructions: zod.string(),
+  bankTransferBuyMarkup: zod.number(),
   updatedAt: zod.coerce.date(),
 });
 

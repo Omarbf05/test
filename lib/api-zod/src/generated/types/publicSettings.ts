@@ -17,4 +17,6 @@ export interface PublicSettings {
   bankInstructions: string;
   buyPrice: number;
   sellPrice: number;
+  /** Absolute LYD-per-USDT markup added on top of the sell price for BUY orders paid via bank_transfer. */
+  bankTransferBuyMarkup: number;
 }

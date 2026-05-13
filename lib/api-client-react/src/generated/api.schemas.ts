@@ -70,6 +70,8 @@ export interface PublicSettings {
   bankInstructions: string;
   buyPrice: number;
   sellPrice: number;
+  /** Absolute LYD-per-USDT markup added on top of the sell price for BUY orders paid via bank_transfer. */
+  bankTransferBuyMarkup: number;
 }
 
 export interface UploadInput {
@@ -275,6 +277,7 @@ export interface AdminSettings {
   minOrderLyd: number;
   maxOrderLyd: number;
   bankInstructions: string;
+  bankTransferBuyMarkup: number;
   updatedAt: string;
 }
 
@@ -305,6 +308,7 @@ export interface AdminSettingsUpdate {
   minOrderLyd?: number;
   maxOrderLyd?: number;
   bankInstructions?: string;
+  bankTransferBuyMarkup?: number;
 }
 
 export interface ActivityLogEntry {

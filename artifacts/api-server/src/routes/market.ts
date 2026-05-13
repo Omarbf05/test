@@ -32,6 +32,7 @@ router.get("/market/public-settings", async (_req, res): Promise<void> => {
       bankInstructions: s.bankInstructions ?? "",
       buyPrice: p.buyPrice,
       sellPrice: p.sellPrice,
+      bankTransferBuyMarkup: Number(s.bankTransferBuyMarkup),
     }),
   );
 });

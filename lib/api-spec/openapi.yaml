@@ -406,6 +406,7 @@ components:
           bankInstructions,
           buyPrice,
           sellPrice,
+          bankTransferBuyMarkup,
         ]
       properties:
         buyEnabled: { type: boolean }
@@ -422,6 +423,9 @@ components:
         bankInstructions: { type: string }
         buyPrice: { type: number }
         sellPrice: { type: number }
+        bankTransferBuyMarkup:
+          type: number
+          description: "Absolute LYD-per-USDT markup added on top of the sell price for BUY orders paid via bank_transfer."
 
     UploadInput:
       type: object
@@ -602,6 +606,7 @@ components:
           minOrderLyd,
           maxOrderLyd,
           bankInstructions,
+          bankTransferBuyMarkup,
           updatedAt,
         ]
       properties:
@@ -622,6 +627,7 @@ components:
         minOrderLyd: { type: number }
         maxOrderLyd: { type: number }
         bankInstructions: { type: string }
+        bankTransferBuyMarkup: { type: number }
         updatedAt: { type: string, format: date-time }
 
     AdminSettingsUpdate:
@@ -644,6 +650,7 @@ components:
         minOrderLyd: { type: number }
         maxOrderLyd: { type: number }
         bankInstructions: { type: string }
+        bankTransferBuyMarkup: { type: number }
 
     ActivityLogEntry:
       type: object

@@ -41,6 +41,7 @@ export default function Settings() {
     intervalSeconds: 15,
     buyMarginPercent: 2,
     sellMarginPercent: 0,
+    bankTransferBuyMarkup: 0.35,
     manualPrice: "" as string,
     usdtDepositAddress: "",
     buyEnabled: true,
@@ -61,6 +62,7 @@ export default function Settings() {
         intervalSeconds: settings.intervalSeconds,
         buyMarginPercent: settings.buyMarginPercent,
         sellMarginPercent: settings.sellMarginPercent,
+        bankTransferBuyMarkup: settings.bankTransferBuyMarkup,
         manualPrice: settings.manualPrice == null ? "" : String(settings.manualPrice),
         usdtDepositAddress: settings.usdtDepositAddress ?? "",
         buyEnabled: settings.buyEnabled,
@@ -84,6 +86,7 @@ export default function Settings() {
           intervalSeconds: form.intervalSeconds,
           buyMarginPercent: form.buyMarginPercent,
           sellMarginPercent: form.sellMarginPercent,
+          bankTransferBuyMarkup: form.bankTransferBuyMarkup,
           manualPrice: form.manualPrice ? Number(form.manualPrice) : null,
           usdtDepositAddress: form.usdtDepositAddress,
           buyEnabled: form.buyEnabled,
@@ -224,6 +227,20 @@ export default function Settings() {
                 className="font-mono mt-2"
               />
               <p className="text-xs text-muted-foreground mt-1">لا يظهر للعميل.</p>
+            </div>
+            <div>
+              <Label>زيادة الشراء عبر تحويل بنكي (LYD لكل USDT)</Label>
+              <Input
+                dir="ltr"
+                type="number"
+                step="0.01"
+                value={form.bankTransferBuyMarkup}
+                onChange={(e) => setForm({ ...form, bankTransferBuyMarkup: Number(e.target.value) })}
+                className="font-mono mt-2"
+              />
+              <p className="text-xs text-muted-foreground mt-1">
+                تُضاف فقط على طلبات الشراء المدفوعة بالتحويل البنكي. السعر = سعر البيع + هذه الزيادة.
+              </p>
             </div>
             <div>
               <Label>السعر اليدوي (LYD)</Label>

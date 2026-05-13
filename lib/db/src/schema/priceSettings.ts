@@ -8,6 +8,9 @@ export const priceSettingsTable = pgTable("price_settings", {
   intervalSeconds: integer("interval_seconds").notNull().default(15),
   buyMarginPercent: numeric("buy_margin_percent", { precision: 8, scale: 4 }).notNull().default("2.0"),
   sellMarginPercent: numeric("sell_margin_percent", { precision: 8, scale: 4 }).notNull().default("0"),
+  // Absolute LYD-per-USDT markup added to the sell (raw) price ONLY for BUY
+  // orders paid via bank_transfer. Other payment methods use buyMarginPercent.
+  bankTransferBuyMarkup: numeric("bank_transfer_buy_markup", { precision: 10, scale: 4 }).notNull().default("0.35"),
   manualPrice: numeric("manual_price", { precision: 20, scale: 6 }).notNull().default("5.45"),
   usdtDepositAddress: text("usdt_deposit_address").notNull().default(""),
   // Toggle order intake

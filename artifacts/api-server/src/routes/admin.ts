@@ -369,6 +369,7 @@ function settingsToResponse(s: Awaited<ReturnType<typeof getOrCreateSettings>>) 
     intervalSeconds: s.intervalSeconds,
     buyMarginPercent: Number(s.buyMarginPercent),
     sellMarginPercent: Number(s.sellMarginPercent),
+    bankTransferBuyMarkup: Number(s.bankTransferBuyMarkup),
     manualPrice: s.manualPrice == null ? null : Number(s.manualPrice),
     usdtDepositAddress: s.usdtDepositAddress ?? "",
     buyEnabled: s.buyEnabled,
@@ -402,6 +403,7 @@ router.put("/admin/settings", async (req, res): Promise<void> => {
   if (d.intervalSeconds !== undefined) patch.intervalSeconds = d.intervalSeconds;
   if (d.buyMarginPercent !== undefined) patch.buyMarginPercent = d.buyMarginPercent.toString();
   if (d.sellMarginPercent !== undefined) patch.sellMarginPercent = d.sellMarginPercent.toString();
+  if (d.bankTransferBuyMarkup !== undefined) patch.bankTransferBuyMarkup = d.bankTransferBuyMarkup.toString();
   if (d.manualPrice !== undefined)
     patch.manualPrice = d.manualPrice == null ? null : d.manualPrice.toString();
   if (d.usdtDepositAddress !== undefined) patch.usdtDepositAddress = d.usdtDepositAddress.trim();

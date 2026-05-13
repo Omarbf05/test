@@ -42,7 +42,19 @@ router.post("/orders", async (req, res): Promise<void> => {
   }
 
   const price = await getCurrentPrice();
-  const rate = data.type === "buy" ? price.buyPrice : price.sellPrice;
+  // Pricing rule:
+  //   SELL                         → rate = sellPrice (raw API price)
+  //   BUY via bank_transfer        → rate = sellPrice + bankTransferBuyMarkup (absolute LYD)
+  //   BUY via other payment method → rate = buyPrice (sellPrice + buyMarginPercent%)
+  let rate: number;
+  if (data.type === "sell") {
+    rate = price.sellPrice;
+  } else if (data.paymentMethod === "bank_transfer") {
+    const markup = Number(settings.bankTransferBuyMarkup) || 0;
+    rate = +(price.sellPrice + markup).toFixed(4);
+  } else {
+    rate = price.buyPrice;
+  }
   const minLyd = Number(settings.minOrderLyd);
   const maxLyd = Number(settings.maxOrderLyd);
 

@@ -24,5 +24,6 @@ export interface AdminSettings {
   minOrderLyd: number;
   maxOrderLyd: number;
   bankInstructions: string;
+  bankTransferBuyMarkup: number;
   updatedAt: Date;
 }
