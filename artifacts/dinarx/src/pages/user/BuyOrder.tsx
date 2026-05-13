@@ -16,7 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Upload, CheckCircle2, ArrowDownToLine, AlertTriangle, Copy } from "lucide-react";
-import { fileToBase64, fmtUsdt } from "@/lib/orderHelpers";
+import { fileToBase64, fmtUsdt, fmtLyd } from "@/lib/orderHelpers";
 
 export default function BuyOrder() {
   const { toast } = useToast();
@@ -35,7 +35,8 @@ export default function BuyOrder() {
   const upload = useUploadFile();
   const create = useCreateOrder();
 
-  const [amountLyd, setAmountLyd] = useState<string>("");
+  const [amountInput, setAmountInput] = useState<string>("");
+  const [amountUnit, setAmountUnit] = useState<"lyd" | "usdt">("lyd");
   const [paymentMethod, setPaymentMethod] = useState<string>("");
   const [proofId, setProofId] = useState<number | null>(null);
   const [proofName, setProofName] = useState<string>("");
@@ -62,11 +63,16 @@ export default function BuyOrder() {
     await navigator.clipboard.writeText(text);
     toast({ title: "تم النسخ" });
   };
-  const usdtPreview = useMemo(() => {
-    const n = Number(amountLyd);
-    if (!n || !rate) return 0;
-    return n / rate;
-  }, [amountLyd, rate]);
+  // Convert whatever the user typed (in their chosen unit) into the canonical
+  // pair (amountLyd is what the server requires for buy orders).
+  const { amountLyd, amountUsdt } = useMemo(() => {
+    const n = Number(amountInput);
+    if (!n || n <= 0 || !rate) return { amountLyd: 0, amountUsdt: 0 };
+    if (amountUnit === "usdt") {
+      return { amountLyd: +(n * rate).toFixed(2), amountUsdt: n };
+    }
+    return { amountLyd: n, amountUsdt: +(n / rate).toFixed(6) };
+  }, [amountInput, amountUnit, rate]);
 
   if (pub && !pub.buyEnabled) {
     return (
@@ -99,9 +105,16 @@ export default function BuyOrder() {
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    const n = Number(amountLyd);
-    if (!n || n <= 0) {
-      toast({ title: "أدخل المبلغ بالدينار", variant: "destructive" });
+    if (!amountLyd || amountLyd <= 0) {
+      toast({ title: "أدخل قيمة الطلب", variant: "destructive" });
+      return;
+    }
+    if (pub && (amountLyd < pub.minOrderLyd || amountLyd > pub.maxOrderLyd)) {
+      toast({
+        title: "القيمة خارج الحدود المسموحة",
+        description: `الحد الأدنى ${pub.minOrderLyd} د.ل والحد الأعلى ${pub.maxOrderLyd} د.ل`,
+        variant: "destructive",
+      });
       return;
     }
     if (!paymentMethod) {
@@ -116,7 +129,7 @@ export default function BuyOrder() {
       {
         data: {
           type: "buy",
-          amountLyd: n,
+          amountLyd,
           paymentMethod,
           proofAttachmentId: proofId,
           notes: notes.trim() || undefined,
@@ -159,33 +172,81 @@ export default function BuyOrder() {
               </div>
             </div>
             <div className="bg-primary/5 border border-primary/20 rounded-lg p-3">
-              <div className="text-xs text-muted-foreground">ستستلم تقريباً</div>
+              <div className="text-xs text-muted-foreground">
+                {amountUnit === "lyd" ? "ستستلم تقريباً" : "ستدفع تقريباً"}
+              </div>
               <div className="font-mono tabular-nums font-semibold text-primary">
-                <bdi dir="ltr">{fmtUsdt(usdtPreview)}</bdi> USDT
+                {amountUnit === "lyd" ? (
+                  <>
+                    <bdi dir="ltr">{fmtUsdt(amountUsdt)}</bdi> USDT
+                  </>
+                ) : (
+                  <>
+                    <bdi dir="ltr">{fmtLyd(amountLyd)}</bdi> LYD
+                  </>
+                )}
               </div>
             </div>
           </div>
 
           <form onSubmit={submit} className="space-y-4">
             <div>
-              <Label htmlFor="amt">المبلغ بالدينار الليبي</Label>
-              <Input
-                id="amt"
-                dir="ltr"
-                type="number"
-                inputMode="decimal"
-                step="0.01"
-                min={pub?.minOrderLyd ?? 100}
-                max={pub?.maxOrderLyd ?? 100000}
-                value={amountLyd}
-                onChange={(e) => setAmountLyd(e.target.value)}
-                placeholder="500"
-                className="font-mono mt-2"
-                required
-              />
+              <div className="flex items-center justify-between mb-2">
+                <Label htmlFor="amt">
+                  {amountUnit === "lyd" ? "المبلغ بالدينار الليبي" : "كمية USDT المطلوبة"}
+                </Label>
+                <div className="inline-flex rounded-md border border-border overflow-hidden text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setAmountUnit("lyd")}
+                    className={`px-3 py-1 transition-colors ${
+                      amountUnit === "lyd"
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-background text-muted-foreground hover:bg-muted"
+                    }`}
+                  >
+                    دينار
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAmountUnit("usdt")}
+                    className={`px-3 py-1 transition-colors border-r border-border ${
+                      amountUnit === "usdt"
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-background text-muted-foreground hover:bg-muted"
+                    }`}
+                  >
+                    USDT
+                  </button>
+                </div>
+              </div>
+              <div className="relative">
+                <Input
+                  id="amt"
+                  dir="ltr"
+                  type="number"
+                  inputMode="decimal"
+                  step={amountUnit === "lyd" ? "0.01" : "0.000001"}
+                  min={0}
+                  value={amountInput}
+                  onChange={(e) => setAmountInput(e.target.value)}
+                  placeholder={amountUnit === "lyd" ? "500" : "100"}
+                  className="font-mono pr-14"
+                  required
+                />
+                <span className="absolute inset-y-0 right-3 flex items-center text-xs font-mono text-muted-foreground pointer-events-none">
+                  {amountUnit === "lyd" ? "LYD" : "USDT"}
+                </span>
+              </div>
               {pub && (
                 <p className="text-xs text-muted-foreground mt-1">
                   الحد الأدنى {pub.minOrderLyd} د.ل · الحد الأعلى {pub.maxOrderLyd} د.ل
+                  {amountUnit === "usdt" && amountLyd > 0 && (
+                    <>
+                      {" "}
+                      · يعادل <bdi dir="ltr">{fmtLyd(amountLyd)}</bdi> د.ل
+                    </>
+                  )}
                 </p>
               )}
             </div>

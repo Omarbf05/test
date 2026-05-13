@@ -15,7 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, ArrowUpFromLine, AlertTriangle, Copy } from "lucide-react";
-import { fmtLyd } from "@/lib/orderHelpers";
+import { fmtLyd, fmtUsdt } from "@/lib/orderHelpers";
 
 export default function SellOrder() {
   const { toast } = useToast();
@@ -33,7 +33,8 @@ export default function SellOrder() {
   );
   const create = useCreateOrder();
 
-  const [amountUsdt, setAmountUsdt] = useState("");
+  const [amountInput, setAmountInput] = useState("");
+  const [amountUnit, setAmountUnit] = useState<"usdt" | "lyd">("usdt");
   const [paymentMethod, setPaymentMethod] = useState("");
   const [bankName, setBankName] = useState("");
   const [bankAccountName, setBankAccountName] = useState("");
@@ -44,11 +45,16 @@ export default function SellOrder() {
   const [notes, setNotes] = useState("");
 
   const rate = price?.sellPrice ?? 0;
-  const lydPreview = useMemo(() => {
-    const n = Number(amountUsdt);
-    if (!n || !rate) return 0;
-    return n * rate;
-  }, [amountUsdt, rate]);
+  // Server requires amountUsdt — derive the canonical pair from the user's
+  // chosen input unit.
+  const { amountUsdt, amountLyd } = useMemo(() => {
+    const n = Number(amountInput);
+    if (!n || n <= 0 || !rate) return { amountUsdt: 0, amountLyd: 0 };
+    if (amountUnit === "lyd") {
+      return { amountUsdt: +(n / rate).toFixed(6), amountLyd: n };
+    }
+    return { amountUsdt: n, amountLyd: +(n * rate).toFixed(2) };
+  }, [amountInput, amountUnit, rate]);
 
   const copyAddress = async () => {
     if (!pub?.usdtDepositAddress) return;
@@ -77,9 +83,8 @@ export default function SellOrder() {
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    const n = Number(amountUsdt);
-    if (!n || n <= 0) {
-      toast({ title: "أدخل كمية USDT", variant: "destructive" });
+    if (!amountUsdt || amountUsdt <= 0) {
+      toast({ title: "أدخل قيمة الطلب", variant: "destructive" });
       return;
     }
     if (!paymentMethod) {
@@ -94,7 +99,7 @@ export default function SellOrder() {
       {
         data: {
           type: "sell",
-          amountUsdt: n,
+          amountUsdt,
           paymentMethod,
           bankName: bankName.trim(),
           bankAccountName: bankAccountName.trim(),
@@ -142,9 +147,19 @@ export default function SellOrder() {
               </div>
             </div>
             <div className="bg-primary/5 border border-primary/20 rounded-lg p-3">
-              <div className="text-xs text-muted-foreground">ستستلم تقريباً</div>
+              <div className="text-xs text-muted-foreground">
+                {amountUnit === "usdt" ? "ستستلم تقريباً" : "ستُرسل تقريباً"}
+              </div>
               <div className="font-mono tabular-nums font-semibold text-primary">
-                <bdi dir="ltr">{fmtLyd(lydPreview)}</bdi> LYD
+                {amountUnit === "usdt" ? (
+                  <>
+                    <bdi dir="ltr">{fmtLyd(amountLyd)}</bdi> LYD
+                  </>
+                ) : (
+                  <>
+                    <bdi dir="ltr">{fmtUsdt(amountUsdt)}</bdi> USDT
+                  </>
+                )}
               </div>
             </div>
           </div>
@@ -168,18 +183,58 @@ export default function SellOrder() {
 
           <form onSubmit={submit} className="space-y-4">
             <div>
-              <Label htmlFor="usdt">كمية USDT</Label>
-              <Input
-                id="usdt"
-                dir="ltr"
-                type="number"
-                step="0.01"
-                value={amountUsdt}
-                onChange={(e) => setAmountUsdt(e.target.value)}
-                placeholder="100"
-                className="font-mono mt-2"
-                required
-              />
+              <div className="flex items-center justify-between mb-2">
+                <Label htmlFor="usdt">
+                  {amountUnit === "usdt" ? "كمية USDT" : "المبلغ المراد استلامه بالدينار"}
+                </Label>
+                <div className="inline-flex rounded-md border border-border overflow-hidden text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setAmountUnit("usdt")}
+                    className={`px-3 py-1 transition-colors ${
+                      amountUnit === "usdt"
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-background text-muted-foreground hover:bg-muted"
+                    }`}
+                  >
+                    USDT
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAmountUnit("lyd")}
+                    className={`px-3 py-1 transition-colors border-r border-border ${
+                      amountUnit === "lyd"
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-background text-muted-foreground hover:bg-muted"
+                    }`}
+                  >
+                    دينار
+                  </button>
+                </div>
+              </div>
+              <div className="relative">
+                <Input
+                  id="usdt"
+                  dir="ltr"
+                  type="number"
+                  inputMode="decimal"
+                  step={amountUnit === "usdt" ? "0.000001" : "0.01"}
+                  min={0}
+                  value={amountInput}
+                  onChange={(e) => setAmountInput(e.target.value)}
+                  placeholder={amountUnit === "usdt" ? "100" : "500"}
+                  className="font-mono pr-14"
+                  required
+                />
+                <span className="absolute inset-y-0 right-3 flex items-center text-xs font-mono text-muted-foreground pointer-events-none">
+                  {amountUnit === "usdt" ? "USDT" : "LYD"}
+                </span>
+              </div>
+              {amountUnit === "lyd" && amountUsdt > 0 && (
+                <p className="text-xs text-muted-foreground mt-1">
+                  يعادل <bdi dir="ltr">{fmtUsdt(amountUsdt)}</bdi> USDT تُرسل إلى عنوان TRC20.
+                </p>
+              )}
             </div>
 
             <div>
