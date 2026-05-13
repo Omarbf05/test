@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Loader2, Lock, ShieldCheck } from "lucide-react";
+import { Loader2, Lock } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 export default function AdminLogin() {
@@ -37,9 +37,11 @@ export default function AdminLogin() {
     <div className="min-h-screen w-full bg-background flex items-center justify-center p-4">
       <Card className="w-full max-w-md border-destructive/30">
         <CardHeader className="text-center space-y-2">
-          <div className="mx-auto w-12 h-12 rounded-lg bg-destructive/10 text-destructive flex items-center justify-center">
-            <ShieldCheck className="w-6 h-6" />
-          </div>
+          <img
+            src={`${import.meta.env.BASE_URL}logo-mark.png`}
+            alt="DinarX"
+            className="mx-auto w-16 h-16 object-contain"
+          />
           <CardTitle className="text-2xl">DinarX <span className="text-base font-normal text-muted-foreground">— تسجيل دخول الإدارة</span></CardTitle>
           <p className="text-sm text-muted-foreground">هذا المسار مخصّص للأدمن فقط</p>
         </CardHeader>

@@ -88,13 +88,22 @@ export function UserLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen w-full bg-background flex-col md:flex-row">
       <aside className="w-full md:w-64 border-b md:border-b-0 md:border-l border-border bg-card flex flex-col">
-        <div className="p-6">
-          <h1 className="text-2xl font-bold text-primary tracking-tight">DinarX</h1>
-          {session && (
-            <p className="mt-1 text-xs text-muted-foreground" dir="ltr">
-              {session.phone}
-            </p>
-          )}
+        <div className="p-6 flex items-center gap-3">
+          <img
+            src={`${import.meta.env.BASE_URL}logo-mark.png`}
+            alt="DinarX"
+            className="w-10 h-10 object-contain shrink-0"
+          />
+          <div className="min-w-0">
+            <h1 className="text-2xl font-bold text-primary tracking-tight leading-none">
+              DinarX
+            </h1>
+            {session && (
+              <p className="mt-1 text-xs text-muted-foreground truncate" dir="ltr">
+                {session.phone}
+              </p>
+            )}
+          </div>
         </div>
         <nav className="flex-1 px-4 space-y-1">
           {navItems.map((item) => {

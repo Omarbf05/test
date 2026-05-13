@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Loader2, LogIn, UserPlus, Wallet } from "lucide-react";
+import { Loader2, LogIn, UserPlus } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 export default function UserAuth() {
@@ -93,9 +93,11 @@ export default function UserAuth() {
     <div className="min-h-screen w-full bg-background flex items-center justify-center p-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center space-y-2">
-          <div className="mx-auto w-12 h-12 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
-            <Wallet className="w-6 h-6" />
-          </div>
+          <img
+            src={`${import.meta.env.BASE_URL}logo-mark.png`}
+            alt="DinarX"
+            className="mx-auto w-16 h-16 object-contain"
+          />
           <CardTitle className="text-2xl">DinarX</CardTitle>
           <p className="text-sm text-muted-foreground">منصّة تداول USDT بالدينار الليبي</p>
         </CardHeader>
