@@ -97,6 +97,7 @@ router.get("/uploads/:id", async (req, res): Promise<void> => {
             eq(ordersTable.userId, userId),
             or(
               eq(ordersTable.proofAttachmentId, id),
+              eq(ordersTable.walletProofAttachmentId, id),
               eq(ordersTable.bankProofAttachmentId, id),
             )!,
           ),

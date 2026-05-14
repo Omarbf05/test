@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
-import { Settings as SettingsIcon, Loader2, KeyRound, Link as LinkIcon } from "lucide-react";
+import { Settings as SettingsIcon, Loader2, KeyRound, Link as LinkIcon, LifeBuoy } from "lucide-react";
 
 type Source = "floos" | "coingecko" | "binance" | "manual";
 
@@ -47,6 +47,9 @@ export default function Settings() {
     sellEnabled: true,
     minOrderLyd: 100,
     maxOrderLyd: 100000,
+    supportPhone: "",
+    supportWhatsapp: "",
+    supportEmail: "",
   });
 
   useEffect(() => {
@@ -65,6 +68,9 @@ export default function Settings() {
         sellEnabled: settings.sellEnabled,
         minOrderLyd: settings.minOrderLyd,
         maxOrderLyd: settings.maxOrderLyd,
+        supportPhone: settings.supportPhone ?? "",
+        supportWhatsapp: settings.supportWhatsapp ?? "",
+        supportEmail: settings.supportEmail ?? "",
       });
     }
   }, [settings]);
@@ -86,6 +92,9 @@ export default function Settings() {
           sellEnabled: form.sellEnabled,
           minOrderLyd: form.minOrderLyd,
           maxOrderLyd: form.maxOrderLyd,
+          supportPhone: form.supportPhone,
+          supportWhatsapp: form.supportWhatsapp,
+          supportEmail: form.supportEmail,
         },
       },
       {
@@ -282,6 +291,55 @@ export default function Settings() {
             </div>
             <div className="md:col-span-2 rounded-lg border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
               لإدارة طرق الدفع وبياناتها (الحسابات، IBAN، التعليمات...) استخدم صفحة "طرق الدفع".
+            </div>
+          </div>
+
+          <div className="border-t border-border pt-4 space-y-3">
+            <div className="flex items-center gap-2 text-sm font-semibold">
+              <LifeBuoy className="w-4 h-4 text-primary" />
+              قنوات دعم العملاء
+            </div>
+            <p className="text-xs text-muted-foreground">
+              تظهر للعملاء في صفحة "الدعم". اترك الحقل فارغاً لإخفائه.
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <Label>رقم الواتساب</Label>
+                <Input
+                  dir="ltr"
+                  value={form.supportWhatsapp}
+                  onChange={(e) =>
+                    setForm({ ...form, supportWhatsapp: e.target.value })
+                  }
+                  placeholder="+218911234567"
+                  className="font-mono mt-2 text-sm"
+                />
+              </div>
+              <div>
+                <Label>هاتف الدعم</Label>
+                <Input
+                  dir="ltr"
+                  value={form.supportPhone}
+                  onChange={(e) =>
+                    setForm({ ...form, supportPhone: e.target.value })
+                  }
+                  placeholder="+218911234567"
+                  className="font-mono mt-2 text-sm"
+                />
+              </div>
+              <div>
+                <Label>البريد الإلكتروني</Label>
+                <Input
+                  dir="ltr"
+                  type="email"
+                  value={form.supportEmail}
+                  onChange={(e) =>
+                    setForm({ ...form, supportEmail: e.target.value })
+                  }
+                  placeholder="support@example.com"
+                  className="font-mono mt-2 text-sm"
+                />
+              </div>
             </div>
           </div>
 

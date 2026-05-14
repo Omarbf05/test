@@ -91,6 +91,9 @@ export const GetPublicSettingsResponse = zod.object({
     .describe(
       "Absolute LYD-per-USDT markup added on top of the sell price for BUY orders paid via bank_transfer.",
     ),
+  supportPhone: zod.string(),
+  supportWhatsapp: zod.string(),
+  supportEmail: zod.string(),
 });
 
 export const CreateOrderBody = zod.object({
@@ -107,7 +110,13 @@ export const CreateOrderBody = zod.object({
   proofAttachmentId: zod
     .number()
     .optional()
-    .describe("Required for BUY orders"),
+    .describe("Required for BUY orders — bank transfer receipt"),
+  walletProofAttachmentId: zod
+    .number()
+    .optional()
+    .describe(
+      "Required for BUY orders — screenshot of the user's own USDT (TRC20) wallet address",
+    ),
   bankName: zod.string().optional(),
   bankAccountName: zod.string().optional(),
   bankAccountNumber: zod.string().optional(),
@@ -128,6 +137,7 @@ export const ListMyOrdersResponseItem = zod.object({
   rate: zod.number(),
   paymentMethod: zod.string(),
   proofUrl: zod.string().nullish(),
+  walletProofUrl: zod.string().nullish(),
   bankName: zod.string().nullish(),
   bankAccountName: zod.string().nullish(),
   bankAccountNumber: zod.string().nullish(),
@@ -156,6 +166,7 @@ export const GetMyOrderResponse = zod.object({
   rate: zod.number(),
   paymentMethod: zod.string(),
   proofUrl: zod.string().nullish(),
+  walletProofUrl: zod.string().nullish(),
   bankName: zod.string().nullish(),
   bankAccountName: zod.string().nullish(),
   bankAccountNumber: zod.string().nullish(),
@@ -210,6 +221,7 @@ export const ListAdminOrdersResponseItem = zod
     rate: zod.number(),
     paymentMethod: zod.string(),
     proofUrl: zod.string().nullish(),
+    walletProofUrl: zod.string().nullish(),
     bankName: zod.string().nullish(),
     bankAccountName: zod.string().nullish(),
     bankAccountNumber: zod.string().nullish(),
@@ -246,6 +258,7 @@ export const GetAdminOrderResponse = zod
     rate: zod.number(),
     paymentMethod: zod.string(),
     proofUrl: zod.string().nullish(),
+    walletProofUrl: zod.string().nullish(),
     bankName: zod.string().nullish(),
     bankAccountName: zod.string().nullish(),
     bankAccountNumber: zod.string().nullish(),
@@ -295,6 +308,7 @@ export const UpdateOrderStatusResponse = zod
     rate: zod.number(),
     paymentMethod: zod.string(),
     proofUrl: zod.string().nullish(),
+    walletProofUrl: zod.string().nullish(),
     bankName: zod.string().nullish(),
     bankAccountName: zod.string().nullish(),
     bankAccountNumber: zod.string().nullish(),
@@ -355,6 +369,7 @@ export const GetAdminUserResponse = zod
           rate: zod.number(),
           paymentMethod: zod.string(),
           proofUrl: zod.string().nullish(),
+          walletProofUrl: zod.string().nullish(),
           bankName: zod.string().nullish(),
           bankAccountName: zod.string().nullish(),
           bankAccountNumber: zod.string().nullish(),
@@ -407,6 +422,9 @@ export const GetSettingsResponse = zod.object({
   maxOrderLyd: zod.number(),
   bankInstructions: zod.string(),
   bankTransferBuyMarkup: zod.number(),
+  supportPhone: zod.string(),
+  supportWhatsapp: zod.string(),
+  supportEmail: zod.string(),
   updatedAt: zod.coerce.date(),
 });
 
@@ -427,6 +445,9 @@ export const UpdateSettingsBody = zod.object({
   maxOrderLyd: zod.number().optional(),
   bankInstructions: zod.string().optional(),
   bankTransferBuyMarkup: zod.number().optional(),
+  supportPhone: zod.string().optional(),
+  supportWhatsapp: zod.string().optional(),
+  supportEmail: zod.string().optional(),
 });
 
 export const UpdateSettingsResponse = zod.object({
@@ -446,6 +467,9 @@ export const UpdateSettingsResponse = zod.object({
   maxOrderLyd: zod.number(),
   bankInstructions: zod.string(),
   bankTransferBuyMarkup: zod.number(),
+  supportPhone: zod.string(),
+  supportWhatsapp: zod.string(),
+  supportEmail: zod.string(),
   updatedAt: zod.coerce.date(),
 });
 

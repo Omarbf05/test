@@ -293,25 +293,16 @@ export default function AdminOrders() {
                 <Row k="تاريخ الإنشاء" v={fmtDate(open.createdAt)} />
 
                 {open.proofUrl && (
-                  <a
+                  <ProofLink
                     href={open.proofUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="block p-3 rounded border border-border hover:bg-muted"
-                  >
-                    <div className="flex items-center gap-2 text-primary text-sm font-semibold mb-2">
-                      <ExternalLink className="w-4 h-4" />
-                      إثبات الدفع
-                    </div>
-                    <img
-                      src={open.proofUrl}
-                      alt="proof"
-                      className="max-h-64 rounded mx-auto"
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).style.display = "none";
-                      }}
-                    />
-                  </a>
+                    title="إيصال الحوالة البنكية"
+                  />
+                )}
+                {open.walletProofUrl && (
+                  <ProofLink
+                    href={open.walletProofUrl}
+                    title="عنوان محفظة العميل (TRC20)"
+                  />
                 )}
 
                 {open.status !== "completed" && open.status !== "rejected" && (
@@ -370,6 +361,30 @@ export default function AdminOrders() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+function ProofLink({ href, title }: { href: string; title: string }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      className="block p-3 rounded border border-border hover:bg-muted"
+    >
+      <div className="flex items-center gap-2 text-primary text-sm font-semibold mb-2">
+        <ExternalLink className="w-4 h-4" />
+        {title}
+      </div>
+      <img
+        src={href}
+        alt={title}
+        className="max-h-64 rounded mx-auto"
+        onError={(e) => {
+          (e.target as HTMLImageElement).style.display = "none";
+        }}
+      />
+    </a>
   );
 }
 

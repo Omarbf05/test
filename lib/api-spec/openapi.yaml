@@ -486,6 +486,9 @@ components:
           buyPrice,
           sellPrice,
           bankTransferBuyMarkup,
+          supportPhone,
+          supportWhatsapp,
+          supportEmail,
         ]
       properties:
         buyEnabled: { type: boolean }
@@ -505,6 +508,9 @@ components:
         bankTransferBuyMarkup:
           type: number
           description: "Absolute LYD-per-USDT markup added on top of the sell price for BUY orders paid via bank_transfer."
+        supportPhone: { type: string }
+        supportWhatsapp: { type: string }
+        supportEmail: { type: string }
 
     UploadInput:
       type: object
@@ -534,7 +540,8 @@ components:
         amountLyd: { type: number, description: "For BUY orders: how much LYD the user is paying" }
         amountUsdt: { type: number, description: "For SELL orders: how much USDT the user is sending" }
         paymentMethod: { type: string }
-        proofAttachmentId: { type: integer, description: "Required for BUY orders" }
+        proofAttachmentId: { type: integer, description: "Required for BUY orders — bank transfer receipt" }
+        walletProofAttachmentId: { type: integer, description: "Required for BUY orders — screenshot of the user's own USDT (TRC20) wallet address" }
         bankName: { type: string }
         bankAccountName: { type: string }
         bankAccountNumber: { type: string }
@@ -562,6 +569,7 @@ components:
         rate: { type: number }
         paymentMethod: { type: string }
         proofUrl: { type: ["string", "null"] }
+        walletProofUrl: { type: ["string", "null"] }
         bankName: { type: ["string", "null"] }
         bankAccountName: { type: ["string", "null"] }
         bankAccountNumber: { type: ["string", "null"] }
@@ -686,6 +694,9 @@ components:
           maxOrderLyd,
           bankInstructions,
           bankTransferBuyMarkup,
+          supportPhone,
+          supportWhatsapp,
+          supportEmail,
           updatedAt,
         ]
       properties:
@@ -707,6 +718,9 @@ components:
         maxOrderLyd: { type: number }
         bankInstructions: { type: string }
         bankTransferBuyMarkup: { type: number }
+        supportPhone: { type: string }
+        supportWhatsapp: { type: string }
+        supportEmail: { type: string }
         updatedAt: { type: string, format: date-time }
 
     AdminSettingsUpdate:
@@ -730,6 +744,9 @@ components:
         maxOrderLyd: { type: number }
         bankInstructions: { type: string }
         bankTransferBuyMarkup: { type: number }
+        supportPhone: { type: string }
+        supportWhatsapp: { type: string }
+        supportEmail: { type: string }
 
     ActivityLogEntry:
       type: object

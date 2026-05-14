@@ -16,8 +16,12 @@ export const ordersTable = pgTable("orders", {
   amountUsdt: numeric("amount_usdt", { precision: 20, scale: 4 }).notNull().default("0"),
   rate: numeric("rate", { precision: 20, scale: 6 }).notNull().default("0"),
   paymentMethod: text("payment_method").notNull(),
-  // For buy orders: receipt of payment
+  // For buy orders: receipt of payment (bank transfer)
   proofAttachmentId: integer("proof_attachment_id"),
+  // For buy orders: screenshot of the user's own USDT (TRC20) wallet address —
+  // i.e. the destination we should send USDT to. Lets ops double-check the
+  // address the user typed against the screenshot to prevent typos / fraud.
+  walletProofAttachmentId: integer("wallet_proof_attachment_id"),
   // For sell orders: where they want LYD sent
   bankName: text("bank_name"),
   bankAccountName: text("bank_account_name"),

@@ -76,6 +76,9 @@ export interface PublicSettings {
   sellPrice: number;
   /** Absolute LYD-per-USDT markup added on top of the sell price for BUY orders paid via bank_transfer. */
   bankTransferBuyMarkup: number;
+  supportPhone: string;
+  supportWhatsapp: string;
+  supportEmail: string;
 }
 
 export interface UploadInput {
@@ -111,8 +114,10 @@ export interface CreateOrderInput {
   /** For SELL orders: how much USDT the user is sending */
   amountUsdt?: number;
   paymentMethod: string;
-  /** Required for BUY orders */
+  /** Required for BUY orders — bank transfer receipt */
   proofAttachmentId?: number;
+  /** Required for BUY orders — screenshot of the user's own USDT (TRC20) wallet address */
+  walletProofAttachmentId?: number;
   bankName?: string;
   bankAccountName?: string;
   bankAccountNumber?: string;
@@ -150,6 +155,8 @@ export interface Order {
   paymentMethod: string;
   /** @nullable */
   proofUrl?: string | null;
+  /** @nullable */
+  walletProofUrl?: string | null;
   /** @nullable */
   bankName?: string | null;
   /** @nullable */
@@ -282,6 +289,9 @@ export interface AdminSettings {
   maxOrderLyd: number;
   bankInstructions: string;
   bankTransferBuyMarkup: number;
+  supportPhone: string;
+  supportWhatsapp: string;
+  supportEmail: string;
   updatedAt: string;
 }
 
@@ -313,6 +323,9 @@ export interface AdminSettingsUpdate {
   maxOrderLyd?: number;
   bankInstructions?: string;
   bankTransferBuyMarkup?: number;
+  supportPhone?: string;
+  supportWhatsapp?: string;
+  supportEmail?: string;
 }
 
 export interface ActivityLogEntry {

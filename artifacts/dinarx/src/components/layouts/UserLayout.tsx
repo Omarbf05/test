@@ -10,6 +10,7 @@ import {
   ArrowDownToLine,
   ArrowUpFromLine,
   Receipt,
+  LifeBuoy,
   ShieldAlert,
   LogOut,
 } from "lucide-react";
@@ -72,6 +73,7 @@ const navItems = [
   { href: "/buy", label: "شراء USDT", icon: ArrowDownToLine },
   { href: "/sell", label: "بيع USDT", icon: ArrowUpFromLine },
   { href: "/orders", label: "طلباتي", icon: Receipt },
+  { href: "/support", label: "الدعم", icon: LifeBuoy },
 ];
 
 export function UserLayout({ children }: { children: React.ReactNode }) {

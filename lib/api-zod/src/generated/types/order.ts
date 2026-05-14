@@ -20,6 +20,8 @@ export interface Order {
   /** @nullable */
   proofUrl?: string | null;
   /** @nullable */
+  walletProofUrl?: string | null;
+  /** @nullable */
   bankName?: string | null;
   /** @nullable */
   bankAccountName?: string | null;

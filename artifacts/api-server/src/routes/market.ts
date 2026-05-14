@@ -56,6 +56,9 @@ router.get("/market/public-settings", async (_req, res): Promise<void> => {
       buyPrice: p.buyPrice,
       sellPrice: p.sellPrice,
       bankTransferBuyMarkup: Number(s.bankTransferBuyMarkup),
+      supportPhone: s.supportPhone ?? "",
+      supportWhatsapp: s.supportWhatsapp ?? "",
+      supportEmail: s.supportEmail ?? "",
     }),
   );
 });

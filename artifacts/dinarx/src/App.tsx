@@ -12,6 +12,7 @@ import Dashboard from "@/pages/user/Dashboard";
 import BuyOrder from "@/pages/user/BuyOrder";
 import SellOrder from "@/pages/user/SellOrder";
 import MyOrders from "@/pages/user/MyOrders";
+import Support from "@/pages/user/Support";
 
 import AdminDashboard from "@/pages/admin/AdminDashboard";
 import AdminOrders from "@/pages/admin/AdminOrders";
@@ -48,6 +49,7 @@ function Router() {
               <Route path="/buy" component={BuyOrder} />
               <Route path="/sell" component={SellOrder} />
               <Route path="/orders" component={MyOrders} />
+              <Route path="/support" component={Support} />
               <Route component={NotFound} />
             </Switch>
           </UserLayout>

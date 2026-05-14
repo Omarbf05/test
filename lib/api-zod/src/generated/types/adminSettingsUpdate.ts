@@ -25,4 +25,7 @@ export interface AdminSettingsUpdate {
   maxOrderLyd?: number;
   bankInstructions?: string;
   bankTransferBuyMarkup?: number;
+  supportPhone?: string;
+  supportWhatsapp?: string;
+  supportEmail?: string;
 }

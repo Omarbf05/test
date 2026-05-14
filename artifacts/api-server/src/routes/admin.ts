@@ -379,6 +379,9 @@ function settingsToResponse(s: Awaited<ReturnType<typeof getOrCreateSettings>>) 
     minOrderLyd: Number(s.minOrderLyd),
     maxOrderLyd: Number(s.maxOrderLyd),
     bankInstructions: s.bankInstructions ?? "",
+    supportPhone: s.supportPhone ?? "",
+    supportWhatsapp: s.supportWhatsapp ?? "",
+    supportEmail: s.supportEmail ?? "",
     updatedAt: s.updatedAt.toISOString(),
   };
 }
@@ -414,6 +417,9 @@ router.put("/admin/settings", async (req, res): Promise<void> => {
   if (d.minOrderLyd !== undefined) patch.minOrderLyd = d.minOrderLyd.toString();
   if (d.maxOrderLyd !== undefined) patch.maxOrderLyd = d.maxOrderLyd.toString();
   if (d.bankInstructions !== undefined) patch.bankInstructions = d.bankInstructions;
+  if (d.supportPhone !== undefined) patch.supportPhone = d.supportPhone.trim();
+  if (d.supportWhatsapp !== undefined) patch.supportWhatsapp = d.supportWhatsapp.trim();
+  if (d.supportEmail !== undefined) patch.supportEmail = d.supportEmail.trim();
   const updated = await updateSettings(patch);
   await logAction(adminId, "settings_updated", "settings", null);
   res.json(UpdateSettingsResponse.parse(settingsToResponse(updated)));

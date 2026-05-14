@@ -93,18 +93,33 @@ router.post("/orders", async (req, res): Promise<void> => {
     return;
   }
 
-  // Buy → must include payment proof attachment
+  // Buy → must include BOTH payment proof and a wallet screenshot.
+  // We re-check ownership of each attachment so a user can't smuggle in
+  // another customer's uploaded file by guessing its id.
   if (data.type === "buy") {
     if (!data.proofAttachmentId) {
-      res.status(400).json({ error: "يجب رفع إثبات الدفع" });
+      res.status(400).json({ error: "يجب رفع صورة إيصال الحوالة البنكية" });
       return;
     }
-    const a = await findAttachment(data.proofAttachmentId);
-    if (!a) {
+    const proof = await findAttachment(data.proofAttachmentId);
+    if (!proof) {
       res.status(400).json({ error: "إثبات الدفع غير موجود" });
       return;
     }
-    if (a.uploadedByUserId !== userId) {
+    if (proof.uploadedByUserId !== userId) {
+      res.status(403).json({ error: "لا يمكن استخدام مرفق ليس ملكك" });
+      return;
+    }
+    if (!data.walletProofAttachmentId) {
+      res.status(400).json({ error: "يجب رفع صورة عنوان محفظتك (TRC20)" });
+      return;
+    }
+    const wallet = await findAttachment(data.walletProofAttachmentId);
+    if (!wallet) {
+      res.status(400).json({ error: "صورة المحفظة غير موجودة" });
+      return;
+    }
+    if (wallet.uploadedByUserId !== userId) {
       res.status(403).json({ error: "لا يمكن استخدام مرفق ليس ملكك" });
       return;
     }
@@ -133,6 +148,7 @@ router.post("/orders", async (req, res): Promise<void> => {
       rate: rate.toString(),
       paymentMethod: data.paymentMethod,
       proofAttachmentId: data.proofAttachmentId ?? null,
+      walletProofAttachmentId: data.walletProofAttachmentId ?? null,
       bankName: data.bankName ?? null,
       bankAccountName: data.bankAccountName ?? null,
       bankAccountNumber: data.bankAccountNumber ?? null,

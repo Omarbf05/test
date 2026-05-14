@@ -23,6 +23,12 @@ export const priceSettingsTable = pgTable("price_settings", {
   maxOrderLyd: numeric("max_order_lyd", { precision: 20, scale: 4 }).notNull().default("100000"),
   // Receiving instructions shown to buyers (where they should pay LYD)
   bankInstructions: text("bank_instructions").notNull().default(""),
+  // Customer-support contact channels surfaced on the public /support page and
+  // exposed through /market/public-settings. All optional — empty string means
+  // "hide this channel from the support page".
+  supportPhone: text("support_phone").notNull().default(""),
+  supportWhatsapp: text("support_whatsapp").notNull().default(""),
+  supportEmail: text("support_email").notNull().default(""),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
 

@@ -40,6 +40,8 @@ export default function BuyOrder() {
   const [paymentMethod, setPaymentMethod] = useState<string>("");
   const [proofId, setProofId] = useState<number | null>(null);
   const [proofName, setProofName] = useState<string>("");
+  const [walletProofId, setWalletProofId] = useState<number | null>(null);
+  const [walletProofName, setWalletProofName] = useState<string>("");
   const [notes, setNotes] = useState("");
 
   const selectedMethod = useMemo(
@@ -83,7 +85,12 @@ export default function BuyOrder() {
     );
   }
 
-  const handleFile = async (file: File | undefined) => {
+  // Single helper drives both uploads — `slot` decides where the resulting
+  // attachment id is stored so we can keep the two screenshots independent.
+  const handleFile = async (
+    file: File | undefined,
+    slot: "receipt" | "wallet",
+  ) => {
     if (!file) return;
     if (file.size > 6 * 1024 * 1024) {
       toast({ title: "الملف أكبر من 6 ميجابايت", variant: "destructive" });
@@ -94,9 +101,15 @@ export default function BuyOrder() {
       { data: payload },
       {
         onSuccess: (r) => {
-          setProofId(r.id);
-          setProofName(r.filename);
-          toast({ title: "تم رفع إثبات الدفع" });
+          if (slot === "receipt") {
+            setProofId(r.id);
+            setProofName(r.filename);
+            toast({ title: "تم رفع إيصال الحوالة" });
+          } else {
+            setWalletProofId(r.id);
+            setWalletProofName(r.filename);
+            toast({ title: "تم رفع صورة المحفظة" });
+          }
         },
         onError: () => toast({ title: "فشل رفع الملف", variant: "destructive" }),
       },
@@ -122,7 +135,11 @@ export default function BuyOrder() {
       return;
     }
     if (!proofId) {
-      toast({ title: "ارفع إثبات الدفع", variant: "destructive" });
+      toast({ title: "ارفع صورة إيصال الحوالة البنكية", variant: "destructive" });
+      return;
+    }
+    if (!walletProofId) {
+      toast({ title: "ارفع صورة عنوان محفظتك (TRC20)", variant: "destructive" });
       return;
     }
     create.mutate(
@@ -132,6 +149,7 @@ export default function BuyOrder() {
           amountLyd,
           paymentMethod,
           proofAttachmentId: proofId,
+          walletProofAttachmentId: walletProofId,
           notes: notes.trim() || undefined,
         },
       },
@@ -317,32 +335,27 @@ export default function BuyOrder() {
               </Alert>
             )}
 
-            <div>
-              <Label>إثبات الدفع (صورة الإيصال)</Label>
-              <div className="mt-2">
-                <label className="flex items-center justify-center gap-2 px-4 py-3 border-2 border-dashed border-border rounded-lg cursor-pointer hover:border-primary hover:bg-primary/5 transition-colors">
-                  {upload.isPending ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : proofId ? (
-                    <CheckCircle2 className="w-4 h-4 text-primary" />
-                  ) : (
-                    <Upload className="w-4 h-4" />
-                  )}
-                  <span className="text-sm">
-                    {proofId ? `تم: ${proofName}` : "اضغط لرفع صورة الإيصال"}
-                  </span>
-                  <input
-                    type="file"
-                    accept="image/*,application/pdf"
-                    className="hidden"
-                    onChange={(e) => void handleFile(e.target.files?.[0])}
-                  />
-                </label>
-                <p className="text-xs text-muted-foreground mt-1">
-                  حتى 6 ميجابايت. الصور أو PDF.
-                </p>
-              </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <UploadField
+                label="صورة إيصال الحوالة البنكية"
+                hint="إثبات أنك دفعت المبلغ بالدينار."
+                uploaded={proofId !== null}
+                fileName={proofName}
+                loading={upload.isPending}
+                onSelect={(f) => void handleFile(f, "receipt")}
+              />
+              <UploadField
+                label="صورة عنوان محفظتك (TRC20)"
+                hint="لقطة من محفظتك لعنوان USDT الذي سنرسل إليه."
+                uploaded={walletProofId !== null}
+                fileName={walletProofName}
+                loading={upload.isPending}
+                onSelect={(f) => void handleFile(f, "wallet")}
+              />
             </div>
+            <p className="text-xs text-muted-foreground -mt-2">
+              كل ملف حتى 6 ميجابايت — صور أو PDF.
+            </p>
 
             <div>
               <Label htmlFor="notes">ملاحظات (اختياري)</Label>
@@ -367,6 +380,47 @@ export default function BuyOrder() {
           </form>
         </CardContent>
       </Card>
+    </div>
+  );
+}
+
+function UploadField({
+  label,
+  hint,
+  uploaded,
+  fileName,
+  loading,
+  onSelect,
+}: {
+  label: string;
+  hint?: string;
+  uploaded: boolean;
+  fileName: string;
+  loading: boolean;
+  onSelect: (file: File | undefined) => void;
+}) {
+  return (
+    <div>
+      <Label>{label}</Label>
+      <label className="mt-2 flex items-center justify-center gap-2 px-4 py-3 border-2 border-dashed border-border rounded-lg cursor-pointer hover:border-primary hover:bg-primary/5 transition-colors">
+        {loading ? (
+          <Loader2 className="w-4 h-4 animate-spin" />
+        ) : uploaded ? (
+          <CheckCircle2 className="w-4 h-4 text-primary" />
+        ) : (
+          <Upload className="w-4 h-4" />
+        )}
+        <span className="text-sm truncate max-w-[180px]">
+          {uploaded ? `تم: ${fileName}` : "اضغط للرفع"}
+        </span>
+        <input
+          type="file"
+          accept="image/*,application/pdf"
+          className="hidden"
+          onChange={(e) => onSelect(e.target.files?.[0])}
+        />
+      </label>
+      {hint && <p className="text-xs text-muted-foreground mt-1">{hint}</p>}
     </div>
   );
 }
