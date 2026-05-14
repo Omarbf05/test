@@ -10,6 +10,7 @@ export interface UserRegisterInput {
   /** @minLength 2 */
   name: string;
   phone: string;
+  email: string;
   /** @minLength 8 */
   password: string;
 }

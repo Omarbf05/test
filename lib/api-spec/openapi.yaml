@@ -422,24 +422,28 @@ components:
 
     UserRegisterInput:
       type: object
-      required: [name, phone, password]
+      required: [name, phone, email, password]
       properties:
         name: { type: string, minLength: 2 }
         phone: { type: string }
+        email: { type: string, format: email }
         password: { type: string, minLength: 8 }
     UserLoginInput:
       type: object
-      required: [phone, password]
+      required: [identifier, password]
       properties:
-        phone: { type: string }
+        identifier:
+          type: string
+          description: Phone (Libyan format) or email address.
         password: { type: string }
     UserSession:
       type: object
-      required: [id, name, phone, status]
+      required: [id, name, phone, email, status]
       properties:
         id: { type: integer }
         name: { type: string }
         phone: { type: string }
+        email: { type: ["string", "null"] }
         status:
           type: string
           enum: [active, frozen]

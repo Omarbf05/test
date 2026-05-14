@@ -18,11 +18,12 @@ export const registerUserBodyPasswordMin = 8;
 export const RegisterUserBody = zod.object({
   name: zod.string().min(registerUserBodyNameMin),
   phone: zod.string(),
+  email: zod.string().email(),
   password: zod.string().min(registerUserBodyPasswordMin),
 });
 
 export const UserLoginBody = zod.object({
-  phone: zod.string(),
+  identifier: zod.string().describe("Phone (Libyan format) or email address."),
   password: zod.string(),
 });
 
@@ -30,6 +31,7 @@ export const UserLoginResponse = zod.object({
   id: zod.number(),
   name: zod.string(),
   phone: zod.string(),
+  email: zod.string().nullable(),
   status: zod.enum(["active", "frozen"]),
 });
 
@@ -41,6 +43,7 @@ export const GetUserSessionResponse = zod.object({
   id: zod.number(),
   name: zod.string(),
   phone: zod.string(),
+  email: zod.string().nullable(),
   status: zod.enum(["active", "frozen"]),
 });
 

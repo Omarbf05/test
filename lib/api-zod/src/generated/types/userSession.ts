@@ -11,5 +11,7 @@ export interface UserSession {
   id: number;
   name: string;
   phone: string;
+  /** @nullable */
+  email: string | null;
   status: UserSessionStatus;
 }

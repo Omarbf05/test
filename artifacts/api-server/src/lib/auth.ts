@@ -121,46 +121,97 @@ export type PublicUser = {
   id: number;
   name: string;
   phone: string;
+  email: string | null;
   status: "active" | "frozen";
 };
+
+// Lightweight email validator — full RFC compliance is overkill; just enough
+// to reject obvious garbage. The DB has the unique constraint as a backstop.
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+function normalizeEmail(raw: string): string | null {
+  const e = raw.trim().toLowerCase();
+  return EMAIL_RE.test(e) ? e : null;
+}
 
 export async function registerUser(input: {
   name: string;
   phone: string;
+  email: string;
   password: string;
 }): Promise<{ user: PublicUser } | { error: string }> {
   const phone = normalizePhone(input.phone);
   if (!phone) return { error: "رقم الهاتف غير صحيح. مثال: 0911234567" };
+  const email = normalizeEmail(input.email);
+  if (!email) return { error: "البريد الإلكتروني غير صحيح" };
   const name = input.name.trim();
   if (name.length < 2) return { error: "الاسم قصير جداً" };
   if (input.password.length < 8) return { error: "كلمة السر يجب أن تكون 8 خانات على الأقل" };
 
-  const [existing] = await db.select().from(usersTable).where(eq(usersTable.phone, phone));
-  if (existing) return { error: "رقم الهاتف مسجّل مسبقاً" };
+  const [phoneTaken] = await db.select().from(usersTable).where(eq(usersTable.phone, phone));
+  if (phoneTaken) return { error: "رقم الهاتف مسجّل مسبقاً" };
+  const [emailTaken] = await db.select().from(usersTable).where(eq(usersTable.email, email));
+  if (emailTaken) return { error: "البريد الإلكتروني مسجّل مسبقاً" };
 
   const hash = await bcrypt.hash(input.password, 10);
-  const [created] = await db
-    .insert(usersTable)
-    .values({ name, phone, passwordHash: hash, role: "user", status: "active" })
-    .returning();
+  // The pre-checks above are a UX courtesy. Two concurrent registrations can
+  // still race past them, so we also catch the DB unique-violation (Postgres
+  // 23505) here and map it back to a deterministic 400.
+  let created: typeof usersTable.$inferSelect;
+  try {
+    [created] = await db
+      .insert(usersTable)
+      .values({ name, phone, email, passwordHash: hash, role: "user", status: "active" })
+      .returning();
+  } catch (err) {
+    const e = err as { code?: string; constraint_name?: string; constraint?: string };
+    if (e?.code === "23505") {
+      const c = e.constraint_name ?? e.constraint ?? "";
+      if (c.includes("email")) return { error: "البريد الإلكتروني مسجّل مسبقاً" };
+      if (c.includes("phone")) return { error: "رقم الهاتف مسجّل مسبقاً" };
+      return { error: "الحساب مسجّل مسبقاً" };
+    }
+    throw err;
+  }
 
   return {
-    user: { id: created.id, name: created.name, phone: created.phone, status: created.status },
+    user: {
+      id: created.id,
+      name: created.name,
+      phone: created.phone,
+      email: created.email,
+      status: created.status,
+    },
   };
 }
 
+// Accepts a phone (any of our supported formats) or an email address. Returns
+// null if neither resolves to an active user with a matching password.
 export async function verifyUser(
-  phoneRaw: string,
+  identifierRaw: string,
   password: string,
 ): Promise<PublicUser | null> {
-  const phone = normalizePhone(phoneRaw);
-  if (!phone) return null;
-  const [u] = await db.select().from(usersTable).where(eq(usersTable.phone, phone));
-  if (!u || u.role !== "user") return null;
-  if (u.status === "frozen") return null;
-  const ok = u.passwordHash ? await bcrypt.compare(password, u.passwordHash) : false;
+  const identifier = identifierRaw.trim();
+  let user: typeof usersTable.$inferSelect | undefined;
+  if (identifier.includes("@")) {
+    const email = normalizeEmail(identifier);
+    if (!email) return null;
+    [user] = await db.select().from(usersTable).where(eq(usersTable.email, email));
+  } else {
+    const phone = normalizePhone(identifier);
+    if (!phone) return null;
+    [user] = await db.select().from(usersTable).where(eq(usersTable.phone, phone));
+  }
+  if (!user || user.role !== "user") return null;
+  if (user.status === "frozen") return null;
+  const ok = user.passwordHash ? await bcrypt.compare(password, user.passwordHash) : false;
   if (!ok) return null;
-  return { id: u.id, name: u.name, phone: u.phone, status: u.status };
+  return {
+    id: user.id,
+    name: user.name,
+    phone: user.phone,
+    email: user.email,
+    status: user.status,
+  };
 }
 
 export function requireUser(req: Request, res: Response, next: NextFunction): void {

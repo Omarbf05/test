@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { useUserLogin, useRegisterUser, useAdminLogin } from "@workspace/api-client-react";
+import { useUserLogin, useRegisterUser } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useLocation } from "wouter";
+import { Link } from "wouter";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -20,55 +20,32 @@ import { useToast } from "@/hooks/use-toast";
 export default function UserAuth() {
   const qc = useQueryClient();
   const { toast } = useToast();
-  const [, setLocation] = useLocation();
 
   const [loginIdentifier, setLoginIdentifier] = useState("");
   const [loginPassword, setLoginPassword] = useState("");
   const userLogin = useUserLogin();
-  const adminLogin = useAdminLogin();
 
   const [name, setName] = useState("");
   const [regPhone, setRegPhone] = useState("");
+  const [regEmail, setRegEmail] = useState("");
   const [regPassword, setRegPassword] = useState("");
   const [regPassword2, setRegPassword2] = useState("");
   const register = useRegisterUser();
 
-  const isAdminId = loginIdentifier.includes("@");
-  const loginPending = userLogin.isPending || adminLogin.isPending;
-
   const submitLogin = (e: React.FormEvent) => {
     e.preventDefault();
-    if (isAdminId) {
-      adminLogin.mutate(
-        { data: { email: loginIdentifier.trim(), password: loginPassword } },
-        {
-          onSuccess: () => {
-            qc.clear();
-            toast({ title: "مرحباً بعودتك يا مدير" });
-            setLocation("/admin");
-          },
-          onError: () =>
-            toast({
-              title: "تعذّر تسجيل دخول الإدارة",
-              description: "تحقّق من البريد وكلمة السر",
-              variant: "destructive",
-            }),
-        },
-      );
-    } else {
-      userLogin.mutate(
-        { data: { phone: loginIdentifier, password: loginPassword } },
-        {
-          onSuccess: () => qc.invalidateQueries(),
-          onError: () =>
-            toast({
-              title: "تعذّر تسجيل الدخول",
-              description: "تحقّق من رقم الهاتف وكلمة السر",
-              variant: "destructive",
-            }),
-        },
-      );
-    }
+    userLogin.mutate(
+      { data: { identifier: loginIdentifier.trim(), password: loginPassword } },
+      {
+        onSuccess: () => qc.invalidateQueries(),
+        onError: () =>
+          toast({
+            title: "تعذّر تسجيل الدخول",
+            description: "تحقّق من رقم الهاتف أو البريد وكلمة السر",
+            variant: "destructive",
+          }),
+      },
+    );
   };
 
   const submitRegister = (e: React.FormEvent) => {
@@ -78,7 +55,14 @@ export default function UserAuth() {
       return;
     }
     register.mutate(
-      { data: { name, phone: regPhone, password: regPassword } },
+      {
+        data: {
+          name,
+          phone: regPhone,
+          email: regEmail.trim(),
+          password: regPassword,
+        },
+      },
       {
         onSuccess: () => {
           toast({ title: "تم إنشاء الحساب", description: "أهلاً بك في DinarX" });
@@ -96,7 +80,6 @@ export default function UserAuth() {
 
   return (
     <div className="min-h-screen w-full bg-background relative overflow-hidden">
-      {/* Ambient background */}
       <div className="absolute inset-0 bg-aurora pointer-events-none"></div>
       <div className="absolute inset-0 bg-grid-dots opacity-40 pointer-events-none"></div>
 
@@ -164,7 +147,6 @@ export default function UserAuth() {
         {/* Form panel */}
         <div className="flex items-center justify-center p-6 sm:p-10">
           <div className="w-full max-w-md">
-            {/* Mobile brand */}
             <div className="lg:hidden flex flex-col items-center text-center mb-8">
               <img
                 src={`${import.meta.env.BASE_URL}logo-mark.png`}
@@ -199,15 +181,13 @@ export default function UserAuth() {
                         dir="ltr"
                         value={loginIdentifier}
                         onChange={(e) => setLoginIdentifier(e.target.value)}
-                        placeholder="0911234567"
+                        placeholder="0911234567 أو name@example.com"
                         autoComplete="username"
                         className="mt-2 font-mono text-sm h-11"
                         required
                       />
                       <p className="text-xs text-muted-foreground mt-1.5">
-                        {isAdminId
-                          ? "وضع الإدارة (تم اكتشاف بريد إلكتروني)"
-                          : "العملاء يستخدمون رقم الهاتف الليبي"}
+                        يمكنك الدخول برقم الهاتف الليبي أو بالبريد الإلكتروني.
                       </p>
                     </div>
                     <div>
@@ -226,15 +206,24 @@ export default function UserAuth() {
                     <Button
                       type="submit"
                       className="w-full h-11 text-base"
-                      disabled={loginPending}
+                      disabled={userLogin.isPending}
                     >
-                      {loginPending ? (
+                      {userLogin.isPending ? (
                         <Loader2 className="w-4 h-4 ml-2 animate-spin" />
                       ) : (
                         <LogIn className="w-4 h-4 ml-2" />
                       )}
-                      {isAdminId ? "دخول الإدارة" : "دخول إلى حسابي"}
+                      دخول إلى حسابي
                     </Button>
+                    <p className="text-xs text-center text-muted-foreground pt-2">
+                      للمدراء فقط:{" "}
+                      <Link
+                        href="/admin/login"
+                        className="text-primary hover:underline"
+                      >
+                        دخول لوحة الإدارة
+                      </Link>
+                    </p>
                   </form>
                 </TabsContent>
 
@@ -274,6 +263,23 @@ export default function UserAuth() {
                       />
                       <p className="text-xs text-muted-foreground mt-1.5">
                         رقم ليبي يبدأ بـ 09 أو +218
+                      </p>
+                    </div>
+                    <div>
+                      <Label htmlFor="reg-email">البريد الإلكتروني</Label>
+                      <Input
+                        id="reg-email"
+                        dir="ltr"
+                        type="email"
+                        value={regEmail}
+                        onChange={(e) => setRegEmail(e.target.value)}
+                        placeholder="name@example.com"
+                        autoComplete="email"
+                        className="mt-2 font-mono text-sm h-11"
+                        required
+                      />
+                      <p className="text-xs text-muted-foreground mt-1.5">
+                        سنستخدمه لإشعارات الطلبات واستعادة كلمة السر مستقبلاً.
                       </p>
                     </div>
                     <div className="grid grid-cols-2 gap-3">

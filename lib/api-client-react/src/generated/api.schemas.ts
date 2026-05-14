@@ -17,12 +17,14 @@ export interface UserRegisterInput {
   /** @minLength 2 */
   name: string;
   phone: string;
+  email: string;
   /** @minLength 8 */
   password: string;
 }
 
 export interface UserLoginInput {
-  phone: string;
+  /** Phone (Libyan format) or email address. */
+  identifier: string;
   password: string;
 }
 
@@ -38,6 +40,8 @@ export interface UserSession {
   id: number;
   name: string;
   phone: string;
+  /** @nullable */
+  email: string | null;
   status: UserSessionStatus;
 }
 

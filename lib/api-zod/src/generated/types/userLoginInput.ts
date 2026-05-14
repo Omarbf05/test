@@ -7,6 +7,7 @@
  */
 
 export interface UserLoginInput {
-  phone: string;
+  /** Phone (Libyan format) or email address. */
+  identifier: string;
   password: string;
 }
