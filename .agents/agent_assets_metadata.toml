@@ -1,0 +1,8 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "LMkfzSz_rHx07UBAg7eHn"
+uri = "file://artifacts/dinarx-mobile/assets/images/icon.png"
+type = "image"
+title = "dinarx-app-icon"

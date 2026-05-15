@@ -80,6 +80,60 @@ paths:
               schema: { $ref: "#/components/schemas/UserSession" }
         "401": { description: not authenticated }
 
+  /auth/mobile/register:
+    post:
+      operationId: mobileRegister
+      tags: [auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UserRegisterInput" }
+      responses:
+        "201":
+          description: created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MobileAuthResult" }
+        "400": { description: validation error }
+  /auth/mobile/login:
+    post:
+      operationId: mobileLogin
+      tags: [auth]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UserLoginInput" }
+      responses:
+        "200":
+          description: authenticated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MobileAuthResult" }
+        "401": { description: invalid }
+  /auth/mobile/logout:
+    post:
+      operationId: mobileLogout
+      tags: [auth]
+      responses:
+        "200":
+          description: logged out
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OkResult" }
+  /auth/mobile/me:
+    get:
+      operationId: getMobileSession
+      tags: [auth]
+      responses:
+        "200":
+          description: session
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UserSession" }
+        "401": { description: not authenticated }
+
   /auth/admin/login:
     post:
       operationId: adminLogin
@@ -447,6 +501,13 @@ components:
         status:
           type: string
           enum: [active, frozen]
+
+    MobileAuthResult:
+      type: object
+      required: [token, user]
+      properties:
+        token: { type: string }
+        user: { $ref: "#/components/schemas/UserSession" }
 
     AdminLoginInput:
       type: object

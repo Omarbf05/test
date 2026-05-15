@@ -44,6 +44,20 @@ declare module "express-session" {
   }
 }
 
+declare global {
+  namespace Express {
+    interface Request {
+      /**
+       * Set by the bearer-token middleware when a mobile client authenticates
+       * with `Authorization: Bearer <token>`. This is intentionally separate
+       * from `req.session.userId` so the cookie session is never mutated by
+       * bearer auth (no fixation risk, no surviving session after logout).
+       */
+      bearerUserId?: number;
+    }
+  }
+}
+
 const ADMIN_EMAIL = process.env["ADMIN_EMAIL"] ?? "omarbenfaraj2000@gmail.com";
 const ADMIN_NAME = process.env["ADMIN_NAME"] ?? "Omar Ben Faraj";
 const BOOTSTRAP_ADMIN_PASSWORD = process.env["BOOTSTRAP_ADMIN_PASSWORD"] ?? "";
@@ -215,7 +229,7 @@ export async function verifyUser(
 }
 
 export function requireUser(req: Request, res: Response, next: NextFunction): void {
-  const id = req.session?.userId;
+  const id = req.session?.userId ?? req.bearerUserId;
   if (!id) {
     res.status(401).json({ error: "Unauthorized" });
     return;
@@ -224,7 +238,7 @@ export function requireUser(req: Request, res: Response, next: NextFunction): vo
 }
 
 export function getSessionUserId(req: Request): number {
-  const id = req.session?.userId;
+  const id = req.session?.userId ?? req.bearerUserId;
   if (!id) throw new Error("Missing session userId; route must be behind requireUser");
   return id;
 }

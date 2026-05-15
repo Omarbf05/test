@@ -27,6 +27,7 @@ export * from "./listAdminOrdersParams";
 export * from "./listPublicPaymentMethodsParams";
 export * from "./listPublicPaymentMethodsType";
 export * from "./marketPrice";
+export * from "./mobileAuthResult";
 export * from "./okResult";
 export * from "./order";
 export * from "./orderStatus";

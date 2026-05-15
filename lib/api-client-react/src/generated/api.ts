@@ -33,6 +33,7 @@ import type {
   ListAdminOrdersParams,
   ListPublicPaymentMethodsParams,
   MarketPrice,
+  MobileAuthResult,
   OkResult,
   Order,
   OrderStatusUpdate,
@@ -418,6 +419,309 @@ export function useGetUserSession<
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetUserSessionQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export const getMobileRegisterUrl = () => {
+  return `/api/auth/mobile/register`;
+};
+
+export const mobileRegister = async (
+  userRegisterInput: UserRegisterInput,
+  options?: RequestInit,
+): Promise<MobileAuthResult> => {
+  return customFetch<MobileAuthResult>(getMobileRegisterUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(userRegisterInput),
+  });
+};
+
+export const getMobileRegisterMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof mobileRegister>>,
+    TError,
+    { data: BodyType<UserRegisterInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof mobileRegister>>,
+  TError,
+  { data: BodyType<UserRegisterInput> },
+  TContext
+> => {
+  const mutationKey = ["mobileRegister"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof mobileRegister>>,
+    { data: BodyType<UserRegisterInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return mobileRegister(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type MobileRegisterMutationResult = NonNullable<
+  Awaited<ReturnType<typeof mobileRegister>>
+>;
+export type MobileRegisterMutationBody = BodyType<UserRegisterInput>;
+export type MobileRegisterMutationError = ErrorType<void>;
+
+export const useMobileRegister = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof mobileRegister>>,
+    TError,
+    { data: BodyType<UserRegisterInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof mobileRegister>>,
+  TError,
+  { data: BodyType<UserRegisterInput> },
+  TContext
+> => {
+  return useMutation(getMobileRegisterMutationOptions(options));
+};
+
+export const getMobileLoginUrl = () => {
+  return `/api/auth/mobile/login`;
+};
+
+export const mobileLogin = async (
+  userLoginInput: UserLoginInput,
+  options?: RequestInit,
+): Promise<MobileAuthResult> => {
+  return customFetch<MobileAuthResult>(getMobileLoginUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(userLoginInput),
+  });
+};
+
+export const getMobileLoginMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof mobileLogin>>,
+    TError,
+    { data: BodyType<UserLoginInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof mobileLogin>>,
+  TError,
+  { data: BodyType<UserLoginInput> },
+  TContext
+> => {
+  const mutationKey = ["mobileLogin"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof mobileLogin>>,
+    { data: BodyType<UserLoginInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return mobileLogin(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type MobileLoginMutationResult = NonNullable<
+  Awaited<ReturnType<typeof mobileLogin>>
+>;
+export type MobileLoginMutationBody = BodyType<UserLoginInput>;
+export type MobileLoginMutationError = ErrorType<void>;
+
+export const useMobileLogin = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof mobileLogin>>,
+    TError,
+    { data: BodyType<UserLoginInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof mobileLogin>>,
+  TError,
+  { data: BodyType<UserLoginInput> },
+  TContext
+> => {
+  return useMutation(getMobileLoginMutationOptions(options));
+};
+
+export const getMobileLogoutUrl = () => {
+  return `/api/auth/mobile/logout`;
+};
+
+export const mobileLogout = async (
+  options?: RequestInit,
+): Promise<OkResult> => {
+  return customFetch<OkResult>(getMobileLogoutUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getMobileLogoutMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof mobileLogout>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof mobileLogout>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = ["mobileLogout"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof mobileLogout>>,
+    void
+  > = () => {
+    return mobileLogout(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type MobileLogoutMutationResult = NonNullable<
+  Awaited<ReturnType<typeof mobileLogout>>
+>;
+
+export type MobileLogoutMutationError = ErrorType<unknown>;
+
+export const useMobileLogout = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof mobileLogout>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof mobileLogout>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(getMobileLogoutMutationOptions(options));
+};
+
+export const getGetMobileSessionUrl = () => {
+  return `/api/auth/mobile/me`;
+};
+
+export const getMobileSession = async (
+  options?: RequestInit,
+): Promise<UserSession> => {
+  return customFetch<UserSession>(getGetMobileSessionUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetMobileSessionQueryKey = () => {
+  return [`/api/auth/mobile/me`] as const;
+};
+
+export const getGetMobileSessionQueryOptions = <
+  TData = Awaited<ReturnType<typeof getMobileSession>>,
+  TError = ErrorType<void>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getMobileSession>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetMobileSessionQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getMobileSession>>
+  > = ({ signal }) => getMobileSession({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getMobileSession>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetMobileSessionQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getMobileSession>>
+>;
+export type GetMobileSessionQueryError = ErrorType<void>;
+
+export function useGetMobileSession<
+  TData = Awaited<ReturnType<typeof getMobileSession>>,
+  TError = ErrorType<void>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getMobileSession>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetMobileSessionQueryOptions(options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

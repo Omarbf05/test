@@ -47,6 +47,45 @@ export const GetUserSessionResponse = zod.object({
   status: zod.enum(["active", "frozen"]),
 });
 
+export const mobileRegisterBodyNameMin = 2;
+
+export const mobileRegisterBodyPasswordMin = 8;
+
+export const MobileRegisterBody = zod.object({
+  name: zod.string().min(mobileRegisterBodyNameMin),
+  phone: zod.string(),
+  email: zod.string().email(),
+  password: zod.string().min(mobileRegisterBodyPasswordMin),
+});
+
+export const MobileLoginBody = zod.object({
+  identifier: zod.string().describe("Phone (Libyan format) or email address."),
+  password: zod.string(),
+});
+
+export const MobileLoginResponse = zod.object({
+  token: zod.string(),
+  user: zod.object({
+    id: zod.number(),
+    name: zod.string(),
+    phone: zod.string(),
+    email: zod.string().nullable(),
+    status: zod.enum(["active", "frozen"]),
+  }),
+});
+
+export const MobileLogoutResponse = zod.object({
+  ok: zod.boolean(),
+});
+
+export const GetMobileSessionResponse = zod.object({
+  id: zod.number(),
+  name: zod.string(),
+  phone: zod.string(),
+  email: zod.string().nullable(),
+  status: zod.enum(["active", "frozen"]),
+});
+
 export const AdminLoginBody = zod.object({
   email: zod.string(),
   password: zod.string(),

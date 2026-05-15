@@ -45,6 +45,11 @@ export interface UserSession {
   status: UserSessionStatus;
 }
 
+export interface MobileAuthResult {
+  token: string;
+  user: UserSession;
+}
+
 export interface AdminLoginInput {
   email: string;
   password: string;
