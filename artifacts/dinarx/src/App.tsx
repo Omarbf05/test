@@ -13,6 +13,7 @@ import BuyOrder from "@/pages/user/BuyOrder";
 import SellOrder from "@/pages/user/SellOrder";
 import MyOrders from "@/pages/user/MyOrders";
 import Support from "@/pages/user/Support";
+import Terms from "@/pages/user/Terms";
 
 import AdminDashboard from "@/pages/admin/AdminDashboard";
 import AdminOrders from "@/pages/admin/AdminOrders";
@@ -41,6 +42,11 @@ function Router() {
           </AdminLayout>
         </AdminGate>
       </Route>
+      <Route path="/terms">
+        <div className="min-h-screen bg-background p-4 md:p-8">
+          <Terms />
+        </div>
+      </Route>
       <Route path="/" nest>
         <UserGate>
           <UserLayout>
@@ -50,6 +56,7 @@ function Router() {
               <Route path="/sell" component={SellOrder} />
               <Route path="/orders" component={MyOrders} />
               <Route path="/support" component={Support} />
+              <Route path="/terms" component={Terms} />
               <Route component={NotFound} />
             </Switch>
           </UserLayout>

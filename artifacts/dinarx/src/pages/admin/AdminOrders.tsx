@@ -304,6 +304,12 @@ export default function AdminOrders() {
                     title="عنوان محفظة العميل (TRC20)"
                   />
                 )}
+                {open.cryptoProofUrl && (
+                  <ProofLink
+                    href={open.cryptoProofUrl}
+                    title="إثبات تحويل USDT من العميل"
+                  />
+                )}
 
                 {open.status !== "completed" && open.status !== "rejected" && (
                   <div className="border border-border rounded-lg p-3 space-y-2">

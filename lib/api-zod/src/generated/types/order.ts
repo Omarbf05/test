@@ -22,6 +22,8 @@ export interface Order {
   /** @nullable */
   walletProofUrl?: string | null;
   /** @nullable */
+  cryptoProofUrl?: string | null;
+  /** @nullable */
   bankName?: string | null;
   /** @nullable */
   bankAccountName?: string | null;

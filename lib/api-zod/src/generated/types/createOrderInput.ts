@@ -18,6 +18,8 @@ export interface CreateOrderInput {
   proofAttachmentId?: number;
   /** Required for BUY orders — screenshot of the user's own USDT (TRC20) wallet address */
   walletProofAttachmentId?: number;
+  /** Required for SELL orders — screenshot of the USDT (TRC20) transfer the user made to our deposit address */
+  cryptoProofAttachmentId?: number;
   bankName?: string;
   bankAccountName?: string;
   bankAccountNumber?: string;

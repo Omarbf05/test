@@ -117,6 +117,12 @@ export const CreateOrderBody = zod.object({
     .describe(
       "Required for BUY orders — screenshot of the user's own USDT (TRC20) wallet address",
     ),
+  cryptoProofAttachmentId: zod
+    .number()
+    .optional()
+    .describe(
+      "Required for SELL orders — screenshot of the USDT (TRC20) transfer the user made to our deposit address",
+    ),
   bankName: zod.string().optional(),
   bankAccountName: zod.string().optional(),
   bankAccountNumber: zod.string().optional(),
@@ -138,6 +144,7 @@ export const ListMyOrdersResponseItem = zod.object({
   paymentMethod: zod.string(),
   proofUrl: zod.string().nullish(),
   walletProofUrl: zod.string().nullish(),
+  cryptoProofUrl: zod.string().nullish(),
   bankName: zod.string().nullish(),
   bankAccountName: zod.string().nullish(),
   bankAccountNumber: zod.string().nullish(),
@@ -167,6 +174,7 @@ export const GetMyOrderResponse = zod.object({
   paymentMethod: zod.string(),
   proofUrl: zod.string().nullish(),
   walletProofUrl: zod.string().nullish(),
+  cryptoProofUrl: zod.string().nullish(),
   bankName: zod.string().nullish(),
   bankAccountName: zod.string().nullish(),
   bankAccountNumber: zod.string().nullish(),
@@ -222,6 +230,7 @@ export const ListAdminOrdersResponseItem = zod
     paymentMethod: zod.string(),
     proofUrl: zod.string().nullish(),
     walletProofUrl: zod.string().nullish(),
+    cryptoProofUrl: zod.string().nullish(),
     bankName: zod.string().nullish(),
     bankAccountName: zod.string().nullish(),
     bankAccountNumber: zod.string().nullish(),
@@ -259,6 +268,7 @@ export const GetAdminOrderResponse = zod
     paymentMethod: zod.string(),
     proofUrl: zod.string().nullish(),
     walletProofUrl: zod.string().nullish(),
+    cryptoProofUrl: zod.string().nullish(),
     bankName: zod.string().nullish(),
     bankAccountName: zod.string().nullish(),
     bankAccountNumber: zod.string().nullish(),
@@ -309,6 +319,7 @@ export const UpdateOrderStatusResponse = zod
     paymentMethod: zod.string(),
     proofUrl: zod.string().nullish(),
     walletProofUrl: zod.string().nullish(),
+    cryptoProofUrl: zod.string().nullish(),
     bankName: zod.string().nullish(),
     bankAccountName: zod.string().nullish(),
     bankAccountNumber: zod.string().nullish(),
@@ -370,6 +381,7 @@ export const GetAdminUserResponse = zod
           paymentMethod: zod.string(),
           proofUrl: zod.string().nullish(),
           walletProofUrl: zod.string().nullish(),
+          cryptoProofUrl: zod.string().nullish(),
           bankName: zod.string().nullish(),
           bankAccountName: zod.string().nullish(),
           bankAccountNumber: zod.string().nullish(),

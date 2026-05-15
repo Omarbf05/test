@@ -23,6 +23,7 @@ export function serializeOrder(o: typeof ordersTable.$inferSelect) {
     paymentMethod: o.paymentMethod,
     proofUrl: attachmentUrl(o.proofAttachmentId),
     walletProofUrl: attachmentUrl(o.walletProofAttachmentId),
+    cryptoProofUrl: attachmentUrl(o.cryptoProofAttachmentId),
     bankName: o.bankName,
     bankAccountName: o.bankAccountName,
     bankAccountNumber: o.bankAccountNumber,

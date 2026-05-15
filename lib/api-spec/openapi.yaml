@@ -542,6 +542,7 @@ components:
         paymentMethod: { type: string }
         proofAttachmentId: { type: integer, description: "Required for BUY orders — bank transfer receipt" }
         walletProofAttachmentId: { type: integer, description: "Required for BUY orders — screenshot of the user's own USDT (TRC20) wallet address" }
+        cryptoProofAttachmentId: { type: integer, description: "Required for SELL orders — screenshot of the USDT (TRC20) transfer the user made to our deposit address" }
         bankName: { type: string }
         bankAccountName: { type: string }
         bankAccountNumber: { type: string }
@@ -570,6 +571,7 @@ components:
         paymentMethod: { type: string }
         proofUrl: { type: ["string", "null"] }
         walletProofUrl: { type: ["string", "null"] }
+        cryptoProofUrl: { type: ["string", "null"] }
         bankName: { type: ["string", "null"] }
         bankAccountName: { type: ["string", "null"] }
         bankAccountNumber: { type: ["string", "null"] }

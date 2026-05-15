@@ -14,8 +14,9 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, ArrowUpFromLine, AlertTriangle, Copy } from "lucide-react";
-import { fmtLyd, fmtUsdt } from "@/lib/orderHelpers";
+import { Loader2, ArrowUpFromLine, AlertTriangle, Copy, Upload, CheckCircle2 } from "lucide-react";
+import { fileToBase64, fmtLyd, fmtUsdt } from "@/lib/orderHelpers";
+import { useUploadFile } from "@workspace/api-client-react";
 
 export default function SellOrder() {
   const { toast } = useToast();
@@ -32,6 +33,7 @@ export default function SellOrder() {
     { query: { queryKey: ["/api/market/payment-methods", "sell"] as const } },
   );
   const create = useCreateOrder();
+  const upload = useUploadFile();
 
   const [amountInput, setAmountInput] = useState("");
   const [amountUnit, setAmountUnit] = useState<"usdt" | "lyd">("usdt");
@@ -42,7 +44,29 @@ export default function SellOrder() {
   const [bankIban, setBankIban] = useState("");
   const [bankPhone, setBankPhone] = useState("");
   const [cryptoTxHash, setCryptoTxHash] = useState("");
+  const [cryptoProofId, setCryptoProofId] = useState<number | null>(null);
+  const [cryptoProofName, setCryptoProofName] = useState<string>("");
   const [notes, setNotes] = useState("");
+
+  const handleCryptoProof = async (file: File | undefined) => {
+    if (!file) return;
+    if (file.size > 6 * 1024 * 1024) {
+      toast({ title: "الملف أكبر من 6 ميجابايت", variant: "destructive" });
+      return;
+    }
+    const payload = await fileToBase64(file);
+    upload.mutate(
+      { data: payload },
+      {
+        onSuccess: (r) => {
+          setCryptoProofId(r.id);
+          setCryptoProofName(r.filename);
+          toast({ title: "تم رفع صورة التحويل" });
+        },
+        onError: () => toast({ title: "فشل رفع الملف", variant: "destructive" }),
+      },
+    );
+  };
 
   const rate = price?.sellPrice ?? 0;
   // Server requires amountUsdt — derive the canonical pair from the user's
@@ -95,6 +119,10 @@ export default function SellOrder() {
       toast({ title: "أكمل بيانات الحساب البنكي", variant: "destructive" });
       return;
     }
+    if (!cryptoProofId) {
+      toast({ title: "ارفع صورة تحويل USDT", variant: "destructive" });
+      return;
+    }
     create.mutate(
       {
         data: {
@@ -107,6 +135,7 @@ export default function SellOrder() {
           bankIban: bankIban.trim() || undefined,
           bankPhone: bankPhone.trim() || undefined,
           cryptoTxHash: cryptoTxHash.trim() || undefined,
+          cryptoProofAttachmentId: cryptoProofId,
           notes: notes.trim() || undefined,
         },
       },
@@ -325,6 +354,39 @@ export default function SellOrder() {
                   />
                 </div>
               </div>
+            </div>
+
+            <div className="border border-border rounded-lg p-4 space-y-3 bg-primary/5">
+              <div className="font-semibold text-sm flex items-center gap-2">
+                <Upload className="w-4 h-4 text-primary" />
+                إثبات تحويل USDT
+              </div>
+              <p className="text-xs text-muted-foreground">
+                ارفع لقطة شاشة من محفظتك تُظهر عملية إرسال USDT إلى عنوان TRC20
+                أعلاه. هذا الإثبات إلزامي ليتمكن الإدارة من التأكد قبل تحويل
+                الدينار إليك.
+              </p>
+              <label className="flex items-center justify-center gap-2 px-4 py-3 border-2 border-dashed border-border rounded-lg cursor-pointer hover:border-primary hover:bg-primary/5 transition-colors bg-background">
+                {upload.isPending ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : cryptoProofId ? (
+                  <CheckCircle2 className="w-4 h-4 text-primary" />
+                ) : (
+                  <Upload className="w-4 h-4" />
+                )}
+                <span className="text-sm truncate max-w-[260px]">
+                  {cryptoProofId
+                    ? `تم: ${cryptoProofName}`
+                    : "اضغط لرفع صورة التحويل"}
+                </span>
+                <input
+                  type="file"
+                  accept="image/*,application/pdf"
+                  className="hidden"
+                  onChange={(e) => void handleCryptoProof(e.target.files?.[0])}
+                />
+              </label>
+              <p className="text-xs text-muted-foreground">حتى 6 ميجابايت — صور أو PDF.</p>
             </div>
 
             <div>

@@ -22,6 +22,10 @@ export const ordersTable = pgTable("orders", {
   // i.e. the destination we should send USDT to. Lets ops double-check the
   // address the user typed against the screenshot to prevent typos / fraud.
   walletProofAttachmentId: integer("wallet_proof_attachment_id"),
+  // For sell orders: screenshot of the user's USDT transfer (the TRC20
+  // transaction they sent to our deposit address). Admin uses it together with
+  // cryptoTxHash to confirm the on-chain transfer before releasing LYD.
+  cryptoProofAttachmentId: integer("crypto_proof_attachment_id"),
   // For sell orders: where they want LYD sent
   bankName: text("bank_name"),
   bankAccountName: text("bank_account_name"),

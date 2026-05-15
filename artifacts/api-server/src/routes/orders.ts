@@ -125,7 +125,25 @@ router.post("/orders", async (req, res): Promise<void> => {
     }
   }
 
-  // Sell → must include bank details
+  // Sell → must include bank details AND a screenshot of the user's USDT
+  // transfer. The screenshot is our manual fallback when the on-chain TX hash
+  // hasn't been provided yet or hasn't been confirmed by us; admin compares
+  // both before releasing LYD.
+  if (data.type === "sell") {
+    if (!data.cryptoProofAttachmentId) {
+      res.status(400).json({ error: "يجب رفع صورة تحويل USDT" });
+      return;
+    }
+    const cryptoProof = await findAttachment(data.cryptoProofAttachmentId);
+    if (!cryptoProof) {
+      res.status(400).json({ error: "صورة تحويل USDT غير موجودة" });
+      return;
+    }
+    if (cryptoProof.uploadedByUserId !== userId) {
+      res.status(403).json({ error: "لا يمكن استخدام مرفق ليس ملكك" });
+      return;
+    }
+  }
   if (data.type === "sell") {
     if (!data.bankName || !data.bankAccountName || !data.bankAccountNumber) {
       res.status(400).json({ error: "أكمل بيانات الحساب البنكي" });
@@ -149,6 +167,7 @@ router.post("/orders", async (req, res): Promise<void> => {
       paymentMethod: data.paymentMethod,
       proofAttachmentId: data.proofAttachmentId ?? null,
       walletProofAttachmentId: data.walletProofAttachmentId ?? null,
+      cryptoProofAttachmentId: data.cryptoProofAttachmentId ?? null,
       bankName: data.bankName ?? null,
       bankAccountName: data.bankAccountName ?? null,
       bankAccountNumber: data.bankAccountNumber ?? null,

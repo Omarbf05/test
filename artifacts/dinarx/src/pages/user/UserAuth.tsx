@@ -328,7 +328,14 @@ export default function UserAuth() {
                       إنشاء حساب
                     </Button>
                     <p className="text-xs text-center text-muted-foreground pt-2">
-                      بإنشائك حساب فأنت توافق على شروط الاستخدام وسياسة الخصوصية.
+                      بإنشائك حساب فأنت توافق على{" "}
+                      <a
+                        href={`${import.meta.env.BASE_URL}terms`}
+                        className="text-primary hover:underline"
+                      >
+                        الشروط والأحكام
+                      </a>
+                      .
                     </p>
                   </form>
                 </TabsContent>
