@@ -39,3 +39,4 @@ yarn-error.*
 .vercel
 
 .env
+play-service-account.json
