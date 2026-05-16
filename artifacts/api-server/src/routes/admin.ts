@@ -24,6 +24,7 @@ import {
 import { getOrCreateSettings, updateSettings } from "../lib/priceEngine";
 import { serializeOrder, attachmentUrl } from "../lib/orders";
 import { getSessionAdminId } from "../lib/auth";
+import { notifyAdminOrderStatusChanged } from "../lib/telegram";
 
 const router: IRouter = Router();
 
@@ -208,7 +209,7 @@ router.patch("/admin/orders/:id/status", async (req, res): Promise<void> => {
   type TxResult =
     | { kind: "missing" }
     | { kind: "conflict"; from: string }
-    | { kind: "ok"; row: typeof ordersTable.$inferSelect };
+    | { kind: "ok"; row: typeof ordersTable.$inferSelect; previousStatus: string };
 
   const result: TxResult = await db.transaction(async (tx) => {
     const [current] = await tx
@@ -230,7 +231,7 @@ router.patch("/admin/orders/:id/status", async (req, res): Promise<void> => {
       })
       .where(eq(ordersTable.id, current.id))
       .returning();
-    return { kind: "ok", row: next! };
+    return { kind: "ok", row: next!, previousStatus: current.status };
   });
 
   if (result.kind === "missing") {
@@ -246,6 +247,26 @@ router.patch("/admin/orders/:id/status", async (req, res): Promise<void> => {
   const next = result.row;
   await logAction(adminId, `order_${target}`, "order", next.id, next.orderCode);
   const [u] = await db.select().from(usersTable).where(eq(usersTable.id, next.userId));
+  // Fire-and-forget Telegram notification (don't block the response).
+  if (u) {
+    void notifyAdminOrderStatusChanged(
+      {
+        id: next.id,
+        orderCode: next.orderCode,
+        type: next.type,
+        status: next.status,
+        amountLyd: next.amountLyd,
+        amountUsdt: next.amountUsdt,
+        rate: next.rate,
+        paymentMethod: next.paymentMethod,
+        rejectionReason: next.rejectionReason,
+      },
+      { id: u.id, name: u.name, phone: u.phone, email: u.email },
+      result.previousStatus,
+    ).catch((err) =>
+      req.log.warn({ err }, "Failed to send admin order-status Telegram notification"),
+    );
+  }
   res.json(
     UpdateOrderStatusResponse.parse(
       adminOrderRow(next, { name: u?.name ?? "—", phone: u?.phone ?? "—" }),

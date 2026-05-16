@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { db, ordersTable, paymentMethodsTable } from "@workspace/db";
+import { db, ordersTable, paymentMethodsTable, usersTable } from "@workspace/db";
 import { and, desc, eq, or } from "drizzle-orm";
 import {
   CreateOrderBody,
@@ -10,6 +10,7 @@ import {
 import { getSessionUserId } from "../lib/auth";
 import { generateOrderCode, serializeOrder, findAttachment } from "../lib/orders";
 import { getCurrentPrice, getOrCreateSettings } from "../lib/priceEngine";
+import { notifyAdminOrderCreated } from "../lib/telegram";
 
 const router: IRouter = Router();
 
@@ -180,6 +181,31 @@ router.post("/orders", async (req, res): Promise<void> => {
       userAgent: ua,
     })
     .returning();
+
+  // Fire-and-forget Telegram notification to the admin so support teams get
+  // a real-time alert without blocking the user's API response.
+  void (async () => {
+    try {
+      const [u] = await db.select().from(usersTable).where(eq(usersTable.id, userId));
+      if (u && created) {
+        await notifyAdminOrderCreated(
+          {
+            id: created.id,
+            orderCode: created.orderCode,
+            type: created.type,
+            status: created.status,
+            amountLyd: created.amountLyd,
+            amountUsdt: created.amountUsdt,
+            rate: created.rate,
+            paymentMethod: created.paymentMethod,
+          },
+          { id: u.id, name: u.name, phone: u.phone, email: u.email },
+        );
+      }
+    } catch (err) {
+      req.log.warn({ err }, "Failed to send admin order-created Telegram notification");
+    }
+  })();
 
   res.status(201).json(serializeOrder(created));
 });

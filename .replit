@@ -37,3 +37,9 @@ externalPort = 3001
 
 [nix]
 channel = "stable-25_05"
+
+[userenv]
+
+[userenv.shared]
+TELEGRAM_BOT_TOKEN = "8814777141:AAEN5mqda4HYpWK_s05KvaLLmsKLW7DMcUY"
+TELEGRAM_ADMIN_CHAT_ID = "1476104034"
