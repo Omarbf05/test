@@ -798,6 +798,7 @@ components:
           autoPricing,
           source,
           floosApiUrl,
+          fulusApiUrl,
           intervalSeconds,
           buyMarginPercent,
           sellMarginPercent,
@@ -820,8 +821,9 @@ components:
         autoPricing: { type: boolean }
         source:
           type: string
-          enum: [floos, coingecko, binance, manual]
+          enum: [floos, fulus, coingecko, binance, manual]
         floosApiUrl: { type: string }
+        fulusApiUrl: { type: string }
         intervalSeconds: { type: integer }
         buyMarginPercent: { type: number }
         sellMarginPercent: { type: number }
@@ -846,8 +848,9 @@ components:
         autoPricing: { type: boolean }
         source:
           type: string
-          enum: [floos, coingecko, binance, manual]
+          enum: [floos, fulus, coingecko, binance, manual]
         floosApiUrl: { type: string }
+        fulusApiUrl: { type: string }
         intervalSeconds: { type: integer }
         buyMarginPercent: { type: number }
         sellMarginPercent: { type: number }

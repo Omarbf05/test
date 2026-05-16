@@ -302,6 +302,7 @@ export type AdminSettingsSource =
 
 export const AdminSettingsSource = {
   floos: "floos",
+  fulus: "fulus",
   coingecko: "coingecko",
   binance: "binance",
   manual: "manual",
@@ -311,6 +312,7 @@ export interface AdminSettings {
   autoPricing: boolean;
   source: AdminSettingsSource;
   floosApiUrl: string;
+  fulusApiUrl: string;
   intervalSeconds: number;
   buyMarginPercent: number;
   sellMarginPercent: number;
@@ -336,6 +338,7 @@ export type AdminSettingsUpdateSource =
 
 export const AdminSettingsUpdateSource = {
   floos: "floos",
+  fulus: "fulus",
   coingecko: "coingecko",
   binance: "binance",
   manual: "manual",
@@ -345,6 +348,7 @@ export interface AdminSettingsUpdate {
   autoPricing?: boolean;
   source?: AdminSettingsUpdateSource;
   floosApiUrl?: string;
+  fulusApiUrl?: string;
   intervalSeconds?: number;
   buyMarginPercent?: number;
   sellMarginPercent?: number;

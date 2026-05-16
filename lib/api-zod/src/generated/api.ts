@@ -458,8 +458,9 @@ export const UpdateUserStatusResponse = zod.object({
 
 export const GetSettingsResponse = zod.object({
   autoPricing: zod.boolean(),
-  source: zod.enum(["floos", "coingecko", "binance", "manual"]),
+  source: zod.enum(["floos", "fulus", "coingecko", "binance", "manual"]),
   floosApiUrl: zod.string(),
+  fulusApiUrl: zod.string(),
   intervalSeconds: zod.number(),
   buyMarginPercent: zod.number(),
   sellMarginPercent: zod.number(),
@@ -481,8 +482,11 @@ export const GetSettingsResponse = zod.object({
 
 export const UpdateSettingsBody = zod.object({
   autoPricing: zod.boolean().optional(),
-  source: zod.enum(["floos", "coingecko", "binance", "manual"]).optional(),
+  source: zod
+    .enum(["floos", "fulus", "coingecko", "binance", "manual"])
+    .optional(),
   floosApiUrl: zod.string().optional(),
+  fulusApiUrl: zod.string().optional(),
   intervalSeconds: zod.number().optional(),
   buyMarginPercent: zod.number().optional(),
   sellMarginPercent: zod.number().optional(),
@@ -503,8 +507,9 @@ export const UpdateSettingsBody = zod.object({
 
 export const UpdateSettingsResponse = zod.object({
   autoPricing: zod.boolean(),
-  source: zod.enum(["floos", "coingecko", "binance", "manual"]),
+  source: zod.enum(["floos", "fulus", "coingecko", "binance", "manual"]),
   floosApiUrl: zod.string(),
+  fulusApiUrl: zod.string(),
   intervalSeconds: zod.number(),
   buyMarginPercent: zod.number(),
   sellMarginPercent: zod.number(),

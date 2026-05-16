@@ -15,10 +15,11 @@ import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { Settings as SettingsIcon, Loader2, KeyRound, Link as LinkIcon, LifeBuoy } from "lucide-react";
 
-type Source = "floos" | "coingecko" | "binance" | "manual";
+type Source = "floos" | "fulus" | "coingecko" | "binance" | "manual";
 
 const SOURCE_LABEL: Record<Source, string> = {
   floos: "Floos",
+  fulus: "Fulus",
   coingecko: "CoinGecko",
   binance: "Binance",
   manual: "يدوي",
@@ -37,6 +38,7 @@ export default function Settings() {
     autoPricing: true,
     source: "floos" as Source,
     floosApiUrl: "",
+    fulusApiUrl: "",
     intervalSeconds: 15,
     buyMarginPercent: 2,
     sellMarginPercent: 0,
@@ -58,6 +60,7 @@ export default function Settings() {
         autoPricing: settings.autoPricing,
         source: settings.source as Source,
         floosApiUrl: settings.floosApiUrl ?? "",
+        fulusApiUrl: settings.fulusApiUrl ?? "",
         intervalSeconds: settings.intervalSeconds,
         buyMarginPercent: settings.buyMarginPercent,
         sellMarginPercent: settings.sellMarginPercent,
@@ -82,6 +85,7 @@ export default function Settings() {
           autoPricing: form.autoPricing,
           source: form.source,
           floosApiUrl: form.floosApiUrl,
+          fulusApiUrl: form.fulusApiUrl,
           intervalSeconds: form.intervalSeconds,
           buyMarginPercent: form.buyMarginPercent,
           sellMarginPercent: form.sellMarginPercent,
@@ -167,7 +171,7 @@ export default function Settings() {
             <div className="mt-4">
               <Label>المصدر</Label>
               <div className="flex gap-2 mt-2 flex-wrap">
-                {(["floos", "coingecko", "binance", "manual"] as Source[]).map((s) => (
+                {(["floos", "fulus", "coingecko", "binance", "manual"] as Source[]).map((s) => (
                   <Button
                     key={s}
                     variant={form.source === s ? "default" : "outline"}
@@ -198,6 +202,29 @@ export default function Settings() {
                 />
                 <p className="text-xs text-muted-foreground">
                   التوكن (FLOOS_API_TOKEN) محفوظ في الإعدادات السرية ويُرسل كـ Bearer.
+                </p>
+              </div>
+            )}
+            {form.source === "fulus" && (
+              <div className="mt-4 rounded-lg border border-primary/30 bg-primary/5 p-4 space-y-3">
+                <div className="flex items-center gap-2 text-sm font-semibold text-primary">
+                  <KeyRound className="w-4 h-4" />
+                  إعداد Fulus
+                </div>
+                <Label htmlFor="fulusUrl" className="flex items-center gap-1.5">
+                  <LinkIcon className="w-3.5 h-3.5" /> رابط Fulus API
+                </Label>
+                <Input
+                  id="fulusUrl"
+                  dir="ltr"
+                  value={form.fulusApiUrl}
+                  onChange={(e) => setForm({ ...form, fulusApiUrl: e.target.value })}
+                  placeholder="https://fulus.ly/api/v1/rates/current?currency=USD&rate_type=cash"
+                  className="font-mono mt-2 text-sm"
+                />
+                <p className="text-xs text-muted-foreground">
+                  التوكن (FULUS_API_TOKEN) محفوظ في الإعدادات السرية ويُرسل كـ Bearer.
+                  مثال: <code dir="ltr">/rates/current?currency=USD&amp;rate_type=cash</code> أو <code dir="ltr">rate_type=bank&amp;bank=ncb</code>.
                 </p>
               </div>
             )}

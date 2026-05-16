@@ -3,8 +3,9 @@ import { pgTable, serial, boolean, integer, text, numeric, timestamp } from "dri
 export const priceSettingsTable = pgTable("price_settings", {
   id: serial("id").primaryKey(),
   autoPricing: boolean("auto_pricing").notNull().default(false),
-  source: text("source", { enum: ["floos", "coingecko", "binance", "manual"] }).notNull().default("manual"),
+  source: text("source", { enum: ["floos", "fulus", "coingecko", "binance", "manual"] }).notNull().default("manual"),
   floosApiUrl: text("floos_api_url").notNull().default(""),
+  fulusApiUrl: text("fulus_api_url").notNull().default(""),
   intervalSeconds: integer("interval_seconds").notNull().default(15),
   buyMarginPercent: numeric("buy_margin_percent", { precision: 8, scale: 4 }).notNull().default("2.0"),
   sellMarginPercent: numeric("sell_margin_percent", { precision: 8, scale: 4 }).notNull().default("0"),

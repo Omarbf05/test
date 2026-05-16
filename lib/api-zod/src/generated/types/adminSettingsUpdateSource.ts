@@ -11,6 +11,7 @@ export type AdminSettingsUpdateSource =
 
 export const AdminSettingsUpdateSource = {
   floos: "floos",
+  fulus: "fulus",
   coingecko: "coingecko",
   binance: "binance",
   manual: "manual",

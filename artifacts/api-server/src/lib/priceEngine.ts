@@ -45,30 +45,38 @@ async function lastDbTickPrice(): Promise<number | null> {
   return last ? Number(last.apiPrice) : null;
 }
 
-async function fetchFloosPrice(url: string): Promise<number> {
-  const token = process.env["FLOOS_API_TOKEN"];
-  if (!url) throw new Error("Floos API URL is not configured");
-  if (!token) throw new Error("FLOOS_API_TOKEN env var is missing");
+async function fetchBearerPrice(
+  name: string,
+  url: string,
+  token: string | undefined,
+  tokenEnvName: string,
+): Promise<number> {
+  if (!url) throw new Error(`${name} API URL is not configured`);
+  if (!token) throw new Error(`${tokenEnvName} env var is missing`);
   const r = await fetch(url, {
     headers: {
       Authorization: `Bearer ${token}`,
       Accept: "application/json",
     },
   });
-  if (!r.ok) throw new Error(`floos http ${r.status}`);
+  if (!r.ok) throw new Error(`${name} http ${r.status}`);
   const j = (await r.json()) as unknown;
   const price = extractPrice(j);
-  if (price === null) throw new Error("floos: could not parse price from response");
+  if (price === null) throw new Error(`${name}: could not parse price from response`);
   return price;
 }
 
 async function fetchExternalPrice(
   source: string,
   floosApiUrl: string,
+  fulusApiUrl: string,
 ): Promise<number> {
   try {
     if (source === "floos") {
-      return await fetchFloosPrice(floosApiUrl);
+      return await fetchBearerPrice("floos", floosApiUrl, process.env["FLOOS_API_TOKEN"], "FLOOS_API_TOKEN");
+    }
+    if (source === "fulus") {
+      return await fetchBearerPrice("fulus", fulusApiUrl, process.env["FULUS_API_TOKEN"], "FULUS_API_TOKEN");
     }
     // No reliable free public source for USDT/LYD. binance and coingecko are
     // kept as enum options for future use but currently throw to fall back to
@@ -114,7 +122,7 @@ export async function getCurrentPrice(): Promise<ComputedPrice> {
   ) {
     apiPrice = cachedApiPrice;
   } else {
-    apiPrice = await fetchExternalPrice(settings.source, settings.floosApiUrl);
+    apiPrice = await fetchExternalPrice(settings.source, settings.floosApiUrl, settings.fulusApiUrl);
     cachedApiPrice = apiPrice;
     cachedApiPriceFetchedAt = now;
   }

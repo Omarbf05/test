@@ -11,6 +11,7 @@ export interface AdminSettings {
   autoPricing: boolean;
   source: AdminSettingsSource;
   floosApiUrl: string;
+  fulusApiUrl: string;
   intervalSeconds: number;
   buyMarginPercent: number;
   sellMarginPercent: number;
