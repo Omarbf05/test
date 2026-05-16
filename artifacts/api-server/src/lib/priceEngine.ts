@@ -45,6 +45,30 @@ async function lastDbTickPrice(): Promise<number | null> {
   return last ? Number(last.apiPrice) : null;
 }
 
+// Allowlist of permitted hosts per price-source provider. The URL is admin-
+// configurable, so this guard prevents the bearer token from being sent to an
+// arbitrary host (SSRF / credential exfiltration).
+const ALLOWED_HOSTS: Record<string, readonly string[]> = {
+  floos: ["api.floos.ly", "floos.ly"],
+  fulus: ["fulus.ly", "api.fulus.ly"],
+};
+
+function assertAllowedUrl(name: string, url: string): void {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new Error(`${name}: invalid API URL`);
+  }
+  if (parsed.protocol !== "https:") {
+    throw new Error(`${name}: API URL must use https`);
+  }
+  const allow = ALLOWED_HOSTS[name] ?? [];
+  if (!allow.includes(parsed.hostname)) {
+    throw new Error(`${name}: host "${parsed.hostname}" is not allowed`);
+  }
+}
+
 async function fetchBearerPrice(
   name: string,
   url: string,
@@ -53,6 +77,7 @@ async function fetchBearerPrice(
 ): Promise<number> {
   if (!url) throw new Error(`${name} API URL is not configured`);
   if (!token) throw new Error(`${tokenEnvName} env var is missing`);
+  assertAllowedUrl(name, url);
   const r = await fetch(url, {
     headers: {
       Authorization: `Bearer ${token}`,
