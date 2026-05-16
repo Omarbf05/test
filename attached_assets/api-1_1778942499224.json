@@ -1,0 +1,484 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Fulus API",
+    "version": "1.0",
+    "description": "Real-time and historical Libyan Dinar (LYD) parallel market exchange rates.\n\nBase URL: `https://fulus.ly/api/v1`\n\n## Global Error Responses\n\nThe following errors can be returned by any endpoint:\n\n| Status | Error | Description |\n|--------|-------|-------------|\n| 401 | Unauthorized | Missing or invalid API token |\n| 403 | No active subscription | Your subscription is inactive or expired |\n| 429 | Rate limit exceeded | Reached maximum requests limit, resets at midnight UTC+2 |\n\n## Webhooks\n\nGet real-time notifications when new exchange rates are published.\n\n### Setup\n1. Go to your [Dashboard](https://fulus.ly/dashboard)\n2. Add your webhook endpoint URL\n3. Save the secret key provided\n\n### Event Payload\nWhen a new rate is published, we send a POST request to your URL:\n\n```json\n{\n  \"event\": \"rate.created\",\n  \"data\": {\n    \"currency\": \"USD\",\n    \"rate\": \"6.85\",\n    \"rate_type\": \"cash\",\n    \"bank_name\": null,\n    \"created_at\": \"2025-01-15T14:30:00+02:00\"\n  }\n}\n```\n\nFor bank rates, `rate_type` will be `\"bank\"` and `bank_name` will contain the bank identifier (e.g., `\"ncb\"`, `\"aman\"`).\n\n### Headers\n| Header | Description |\n|--------|-------------|\n| Content-Type | application/json |\n| X-Webhook-Signature | HMAC-SHA256 signature for verification |\n"
+  },
+  "servers": [
+    {
+      "url": "https://fulus.ly/api/v1",
+      "description": "Production Server"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Rates",
+      "description": "Exchange rate endpoints for cash and bank certificate rates"
+    },
+    {
+      "name": "Currencies",
+      "description": "Currency information endpoints"
+    },
+    {
+      "name": "Banks",
+      "description": "Bank certificate rate endpoints"
+    }
+  ],
+  "paths": {
+    "/rates/current": {
+      "get": {
+        "operationId": "getCurrentRate",
+        "summary": "Get Current Rate",
+        "description": "Get the most recent parallel market exchange rate.\n\nSupports both **cash** and **bank certificate** rates. Bank rates only support USD currency.",
+        "tags": [
+          "Rates"
+        ],
+        "parameters": [
+          {
+            "name": "currency",
+            "in": "query",
+            "description": "Currency code. Access depends on your subscription plan: Free (USD only), Basic (USD, EUR, GBP), Pro (all 8 currencies)",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "USD",
+                "EUR",
+                "GBP",
+                "TRY",
+                "EGP",
+                "TND",
+                "SAR",
+                "AED"
+              ],
+              "default": "USD"
+            }
+          },
+          {
+            "name": "rate_type",
+            "in": "query",
+            "description": "Type of rate to retrieve",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "cash",
+                "bank"
+              ],
+              "default": "cash"
+            }
+          },
+          {
+            "name": "bank",
+            "in": "query",
+            "description": "Bank slug (required when rate_type=bank). Only for USD. Available: ncb, aman, sahara, alwaha, nab, bcd, wahda, ubci, nuran, libyan_islamic, jumhouria, yaqeen, assaray",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ncb",
+                "aman",
+                "sahara",
+                "alwaha",
+                "nab",
+                "bcd",
+                "wahda",
+                "ubci",
+                "nuran",
+                "libyan_islamic",
+                "jumhouria",
+                "yaqeen",
+                "assaray"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "cashRate": {
+                    "summary": "Cash Rate",
+                    "value": {
+                      "data": {
+                        "currency": "USD",
+                        "rate": 6.85,
+                        "timestamp": "2025-10-03T14:23:45+02:00"
+                      }
+                    }
+                  },
+                  "bankRate": {
+                    "summary": "Bank Rate",
+                    "value": {
+                      "data": {
+                        "currency": "USD",
+                        "bank": "bcd",
+                        "bank_name": "Bank of Commerce and Development",
+                        "bank_name_ar": "مصرف التجارة والتنمية",
+                        "rate": 9.33,
+                        "rate_type": "bank",
+                        "timestamp": "2025-10-03T14:23:45+02:00"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/rates/history": {
+      "get": {
+        "operationId": "getRateHistory",
+        "summary": "Get Rate History",
+        "description": "Get all parallel market rates for a specific date.\n\nSupports both **cash** and **bank certificate** rates. Bank rates only support USD currency.\n\nReturns an array of all rates recorded on the specified date, sorted by most recent first.",
+        "tags": [
+          "Rates"
+        ],
+        "parameters": [
+          {
+            "name": "date",
+            "in": "query",
+            "required": true,
+            "description": "Date in YYYY-MM-DD format",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2025-10-03"
+          },
+          {
+            "name": "currency",
+            "in": "query",
+            "description": "Currency code (access depends on your plan)",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "USD",
+                "EUR",
+                "GBP",
+                "TRY",
+                "EGP",
+                "TND",
+                "SAR",
+                "AED"
+              ],
+              "default": "USD"
+            }
+          },
+          {
+            "name": "rate_type",
+            "in": "query",
+            "description": "Type of rate to retrieve",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "cash",
+                "bank"
+              ],
+              "default": "cash"
+            }
+          },
+          {
+            "name": "bank",
+            "in": "query",
+            "description": "Bank slug (required when rate_type=bank). Only for USD. Available: ncb, aman, sahara, alwaha, nab, bcd, wahda, ubci, nuran, libyan_islamic, jumhouria, yaqeen, assaray",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ncb",
+                "aman",
+                "sahara",
+                "alwaha",
+                "nab",
+                "bcd",
+                "wahda",
+                "ubci",
+                "nuran",
+                "libyan_islamic",
+                "jumhouria",
+                "yaqeen",
+                "assaray"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "cashRates": {
+                    "summary": "Cash Rates",
+                    "value": {
+                      "data": [
+                        {
+                          "currency": "USD",
+                          "rate": 6.85,
+                          "timestamp": "2025-10-03T14:23:45+02:00"
+                        },
+                        {
+                          "currency": "USD",
+                          "rate": 6.82,
+                          "timestamp": "2025-10-03T09:15:20+02:00"
+                        }
+                      ]
+                    }
+                  },
+                  "bankRates": {
+                    "summary": "Bank Rates",
+                    "value": {
+                      "data": [
+                        {
+                          "currency": "USD",
+                          "bank": "ncb",
+                          "bank_name": "National Commercial Bank",
+                          "bank_name_ar": "المصرف التجاري الوطني",
+                          "rate": 8.15,
+                          "rate_type": "bank",
+                          "timestamp": "2025-10-03T14:23:45+02:00"
+                        },
+                        {
+                          "currency": "USD",
+                          "bank": "ncb",
+                          "bank_name": "National Commercial Bank",
+                          "bank_name_ar": "المصرف التجاري الوطني",
+                          "rate": 8.12,
+                          "rate_type": "bank",
+                          "timestamp": "2025-10-03T09:15:20+02:00"
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/currencies": {
+      "get": {
+        "operationId": "getCurrencies",
+        "summary": "Get Available Currencies",
+        "description": "Get list of currencies available to your subscription plan.\n\n- **Free**: 1 currency (USD)\n- **Basic**: 3 currencies (USD, EUR, GBP)\n- **Pro**: 8 currencies (all)",
+        "tags": [
+          "Currencies"
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "example": {
+                  "currencies": [
+                    {
+                      "code": "USD",
+                      "name": "US Dollar",
+                      "symbol": "$",
+                      "pair": "USD/LYD"
+                    }
+                  ],
+                  "total": 1
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/rates/banks": {
+      "get": {
+        "operationId": "getAllBankRates",
+        "summary": "Get All Bank Rates",
+        "description": "Get all bank certificate rates for USD, filtered by your plan's allowed banks.\n\nBank rates only support USD currency.\n\n- **Basic plan**: 3 banks (NCB, Aman, Sahara)\n- **Pro plan**: All 13 banks",
+        "tags": [
+          "Banks"
+        ],
+        "parameters": [
+          {
+            "name": "currency",
+            "in": "query",
+            "description": "Must be USD (bank rates only support USD)",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "USD"
+              ],
+              "default": "USD"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "currency": "USD",
+                      "bank": "ncb",
+                      "bank_name": "National Commercial Bank",
+                      "bank_name_ar": "المصرف التجاري الوطني",
+                      "rate": 8.15,
+                      "rate_type": "bank",
+                      "timestamp": "2025-10-03T14:23:45+02:00"
+                    },
+                    {
+                      "currency": "USD",
+                      "bank": "aman",
+                      "bank_name": "Aman Bank",
+                      "bank_name_ar": "مصرف الأمان",
+                      "rate": 8.18,
+                      "rate_type": "bank",
+                      "timestamp": "2025-10-03T14:23:45+02:00"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Enter your API token (without the Bearer prefix). Get your token from the Dashboard at https://fulus.ly/dashboard"
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Invalid parameters",
+        "content": {
+          "application/json": {
+            "example": {
+              "error": "Invalid currency. Supported: USD, EUR, GBP"
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Missing or invalid API token",
+        "content": {
+          "application/json": {
+            "example": {
+              "message": "Unauthenticated."
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "Resource not available on your plan",
+        "content": {
+          "application/json": {
+            "example": {
+              "error": "This currency is not available on your plan"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "No data available",
+        "content": {
+          "application/json": {
+            "example": {
+              "error": "No rate data found"
+            }
+          }
+        }
+      },
+      "TooManyRequests": {
+        "description": "Rate limit exceeded (resets at midnight UTC+2)",
+        "content": {
+          "application/json": {
+            "example": {
+              "error": "Rate limit exceeded. Please try again later."
+            }
+          }
+        }
+      },
+      "ValidationError": {
+        "description": "Validation error",
+        "content": {
+          "application/json": {
+            "example": {
+              "error": "Invalid currency. Supported: USD, EUR, GBP, TRY, EGP, TND, SAR, AED"
+            }
+          }
+        }
+      }
+    }
+  }
+}
