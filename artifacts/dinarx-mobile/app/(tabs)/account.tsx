@@ -81,6 +81,8 @@ export default function AccountScreen() {
 
       <SectionHeader title="المزيد" />
       <Card padded={false}>
+        <ContactRow icon="star" label="تقييم التجربة" onPress={() => router.push("/feedback")} />
+        <Divider />
         <ContactRow icon="file-text" label="الشروط والأحكام" onPress={() => router.push("/terms")} />
       </Card>
 

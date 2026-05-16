@@ -145,7 +145,7 @@ export const CreateOrderBody = zod.object({
     .number()
     .optional()
     .describe("For SELL orders: how much USDT the user is sending"),
-  paymentMethod: zod.string(),
+  paymentMethod: zod.string().optional(),
   proofAttachmentId: zod
     .number()
     .optional()
@@ -629,6 +629,33 @@ export const DeletePaymentMethodParams = zod.object({
 export const DeletePaymentMethodResponse = zod.object({
   ok: zod.boolean(),
 });
+
+export const createFeedbackBodyRatingMax = 5;
+
+export const createFeedbackBodyCommentMax = 2000;
+
+export const CreateFeedbackBody = zod.object({
+  rating: zod.number().min(1).max(createFeedbackBodyRatingMax),
+  comment: zod.string().max(createFeedbackBodyCommentMax).optional(),
+});
+
+export const ListAdminFeedbackResponseItem = zod
+  .object({
+    id: zod.number(),
+    rating: zod.number(),
+    comment: zod.string().nullish(),
+    createdAt: zod.coerce.date(),
+  })
+  .and(
+    zod.object({
+      userId: zod.number().nullish(),
+      userName: zod.string().nullish(),
+      userPhone: zod.string().nullish(),
+    }),
+  );
+export const ListAdminFeedbackResponse = zod.array(
+  ListAdminFeedbackResponseItem,
+);
 
 export const ListActivityLogResponseItem = zod.object({
   id: zod.number(),

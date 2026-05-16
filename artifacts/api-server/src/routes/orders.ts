@@ -33,32 +33,42 @@ router.post("/orders", async (req, res): Promise<void> => {
     return;
   }
 
-  // Validate the selected method against payment_methods table:
-  // it must exist, be active, and support the order's type (kind = type | both).
-  const [method] = await db
-    .select()
-    .from(paymentMethodsTable)
-    .where(
-      and(
-        eq(paymentMethodsTable.code, data.paymentMethod),
-        eq(paymentMethodsTable.isActive, true),
-        or(eq(paymentMethodsTable.kind, data.type), eq(paymentMethodsTable.kind, "both"))!,
-      ),
-    );
-  if (!method) {
-    res.status(400).json({ error: "وسيلة الدفع غير متاحة" });
-    return;
+  // For BUY orders the user picks a payment method (sahel/bank_transfer/…)
+  // which drives pricing. For SELL orders we no longer ask — the user already
+  // gives us their bank info in the form — so we default to "bank_transfer"
+  // server-side and skip the lookup.
+  let method: typeof paymentMethodsTable.$inferSelect | null = null;
+  if (data.type === "buy") {
+    if (!data.paymentMethod) {
+      res.status(400).json({ error: "اختر وسيلة الدفع" });
+      return;
+    }
+    const [m] = await db
+      .select()
+      .from(paymentMethodsTable)
+      .where(
+        and(
+          eq(paymentMethodsTable.code, data.paymentMethod),
+          eq(paymentMethodsTable.isActive, true),
+          or(eq(paymentMethodsTable.kind, data.type), eq(paymentMethodsTable.kind, "both"))!,
+        ),
+      );
+    if (!m) {
+      res.status(400).json({ error: "وسيلة الدفع غير متاحة" });
+      return;
+    }
+    method = m;
   }
 
   const price = await getCurrentPrice();
-  // Pricing rule (driven by the method's priceMode):
+  // Pricing rule (driven by the method's priceMode for buy):
   //   SELL                                 → rate = sellPrice (raw API price)
   //   BUY with priceMode=bank_transfer     → rate = sellPrice + bankTransferBuyMarkup (absolute LYD)
   //   BUY with priceMode=regular           → rate = buyPrice (sellPrice + buyMarginPercent%)
   let rate: number;
   if (data.type === "sell") {
     rate = price.sellPrice;
-  } else if (method.priceMode === "bank_transfer") {
+  } else if (method && method.priceMode === "bank_transfer") {
     const markup = Number(settings.bankTransferBuyMarkup) || 0;
     rate = +(price.sellPrice + markup).toFixed(4);
   } else {
@@ -165,7 +175,7 @@ router.post("/orders", async (req, res): Promise<void> => {
       amountLyd: amountLyd.toString(),
       amountUsdt: amountUsdt.toString(),
       rate: rate.toString(),
-      paymentMethod: data.paymentMethod,
+      paymentMethod: data.type === "sell" ? "bank_transfer" : data.paymentMethod!,
       proofAttachmentId: data.proofAttachmentId ?? null,
       walletProofAttachmentId: data.walletProofAttachmentId ?? null,
       cryptoProofAttachmentId: data.cryptoProofAttachmentId ?? null,

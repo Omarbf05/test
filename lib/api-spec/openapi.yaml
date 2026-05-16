@@ -448,6 +448,35 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/OkResult" }
 
+  /feedback:
+    post:
+      operationId: createFeedback
+      tags: [user]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateFeedbackInput" }
+      responses:
+        "201":
+          description: created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Feedback" }
+
+  /admin/feedback:
+    get:
+      operationId: listAdminFeedback
+      tags: [admin]
+      responses:
+        "200":
+          description: feedback list
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/AdminFeedback" }
+
   /admin/activity-log:
     get:
       operationId: listActivityLog
@@ -463,6 +492,31 @@ paths:
 
 components:
   schemas:
+    CreateFeedbackInput:
+      type: object
+      required: [rating]
+      properties:
+        rating: { type: integer, minimum: 1, maximum: 5 }
+        comment: { type: string, maxLength: 2000 }
+
+    Feedback:
+      type: object
+      required: [id, rating, createdAt]
+      properties:
+        id: { type: integer }
+        rating: { type: integer }
+        comment: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+
+    AdminFeedback:
+      allOf:
+        - $ref: "#/components/schemas/Feedback"
+        - type: object
+          properties:
+            userId: { type: ["integer", "null"] }
+            userName: { type: ["string", "null"] }
+            userPhone: { type: ["string", "null"] }
+
     HealthStatus:
       type: object
       required: [status]
@@ -593,7 +647,7 @@ components:
 
     CreateOrderInput:
       type: object
-      required: [type, paymentMethod]
+      required: [type]
       properties:
         type:
           type: string

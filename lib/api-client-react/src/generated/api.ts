@@ -18,6 +18,7 @@ import type {
 
 import type {
   ActivityLogEntry,
+  AdminFeedback,
   AdminLoginInput,
   AdminOrder,
   AdminOrderDetail,
@@ -28,7 +29,9 @@ import type {
   AdminUser,
   AdminUserDetail,
   Attachment,
+  CreateFeedbackInput,
   CreateOrderInput,
+  Feedback,
   HealthStatus,
   ListAdminOrdersParams,
   ListPublicPaymentMethodsParams,
@@ -2480,6 +2483,154 @@ export const useDeletePaymentMethod = <
 > => {
   return useMutation(getDeletePaymentMethodMutationOptions(options));
 };
+
+export const getCreateFeedbackUrl = () => {
+  return `/api/feedback`;
+};
+
+export const createFeedback = async (
+  createFeedbackInput: CreateFeedbackInput,
+  options?: RequestInit,
+): Promise<Feedback> => {
+  return customFetch<Feedback>(getCreateFeedbackUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createFeedbackInput),
+  });
+};
+
+export const getCreateFeedbackMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createFeedback>>,
+    TError,
+    { data: BodyType<CreateFeedbackInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createFeedback>>,
+  TError,
+  { data: BodyType<CreateFeedbackInput> },
+  TContext
+> => {
+  const mutationKey = ["createFeedback"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createFeedback>>,
+    { data: BodyType<CreateFeedbackInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createFeedback(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateFeedbackMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createFeedback>>
+>;
+export type CreateFeedbackMutationBody = BodyType<CreateFeedbackInput>;
+export type CreateFeedbackMutationError = ErrorType<unknown>;
+
+export const useCreateFeedback = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createFeedback>>,
+    TError,
+    { data: BodyType<CreateFeedbackInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createFeedback>>,
+  TError,
+  { data: BodyType<CreateFeedbackInput> },
+  TContext
+> => {
+  return useMutation(getCreateFeedbackMutationOptions(options));
+};
+
+export const getListAdminFeedbackUrl = () => {
+  return `/api/admin/feedback`;
+};
+
+export const listAdminFeedback = async (
+  options?: RequestInit,
+): Promise<AdminFeedback[]> => {
+  return customFetch<AdminFeedback[]>(getListAdminFeedbackUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListAdminFeedbackQueryKey = () => {
+  return [`/api/admin/feedback`] as const;
+};
+
+export const getListAdminFeedbackQueryOptions = <
+  TData = Awaited<ReturnType<typeof listAdminFeedback>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listAdminFeedback>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListAdminFeedbackQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listAdminFeedback>>
+  > = ({ signal }) => listAdminFeedback({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listAdminFeedback>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListAdminFeedbackQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listAdminFeedback>>
+>;
+export type ListAdminFeedbackQueryError = ErrorType<unknown>;
+
+export function useListAdminFeedback<
+  TData = Awaited<ReturnType<typeof listAdminFeedback>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listAdminFeedback>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListAdminFeedbackQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 export const getListActivityLogUrl = () => {
   return `/api/admin/activity-log`;

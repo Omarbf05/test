@@ -5,6 +5,7 @@ import {
   ArrowRightLeft,
   Settings,
   ScrollText,
+  Star,
   CreditCard,
   ArrowLeft,
   LogOut,
@@ -21,6 +22,7 @@ const navItems = [
   { href: "/payment-methods", label: "طرق الدفع", icon: CreditCard },
   { href: "/settings", label: "الإعدادات", icon: Settings },
   { href: "/activity-log", label: "سجلّ النشاط", icon: ScrollText },
+  { href: "/feedback", label: "التقييمات", icon: Star },
 ];
 
 export function AdminLayout({ children }: { children: React.ReactNode }) {

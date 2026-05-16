@@ -14,6 +14,7 @@ import SellOrder from "@/pages/user/SellOrder";
 import MyOrders from "@/pages/user/MyOrders";
 import Support from "@/pages/user/Support";
 import Terms from "@/pages/user/Terms";
+import Feedback from "@/pages/user/Feedback";
 
 import AdminDashboard from "@/pages/admin/AdminDashboard";
 import AdminOrders from "@/pages/admin/AdminOrders";
@@ -21,6 +22,7 @@ import Users from "@/pages/admin/Users";
 import Settings from "@/pages/admin/Settings";
 import PaymentMethods from "@/pages/admin/PaymentMethods";
 import ActivityLog from "@/pages/admin/ActivityLog";
+import AdminFeedback from "@/pages/admin/AdminFeedback";
 
 const queryClient = new QueryClient();
 
@@ -37,6 +39,7 @@ function Router() {
               <Route path="/payment-methods" component={PaymentMethods} />
               <Route path="/settings" component={Settings} />
               <Route path="/activity-log" component={ActivityLog} />
+              <Route path="/feedback" component={AdminFeedback} />
               <Route component={NotFound} />
             </Switch>
           </AdminLayout>
@@ -56,6 +59,7 @@ function Router() {
               <Route path="/sell" component={SellOrder} />
               <Route path="/orders" component={MyOrders} />
               <Route path="/support" component={Support} />
+              <Route path="/feedback" component={Feedback} />
               <Route path="/terms" component={Terms} />
               <Route component={NotFound} />
             </Switch>

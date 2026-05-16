@@ -7,6 +7,7 @@
  */
 
 export * from "./activityLogEntry";
+export * from "./adminFeedback";
 export * from "./adminLoginInput";
 export * from "./adminOrder";
 export * from "./adminOrderDetail";
@@ -20,8 +21,10 @@ export * from "./adminUser";
 export * from "./adminUserDetail";
 export * from "./adminUserStatus";
 export * from "./attachment";
+export * from "./createFeedbackInput";
 export * from "./createOrderInput";
 export * from "./createOrderInputType";
+export * from "./feedback";
 export * from "./healthStatus";
 export * from "./listAdminOrdersParams";
 export * from "./listPublicPaymentMethodsParams";

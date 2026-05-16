@@ -11,6 +11,7 @@ import {
   ArrowUpFromLine,
   Receipt,
   LifeBuoy,
+  Star,
   FileText,
   ShieldAlert,
   LogOut,
@@ -75,6 +76,7 @@ const navItems = [
   { href: "/sell", label: "بيع USDT", icon: ArrowUpFromLine },
   { href: "/orders", label: "طلباتي", icon: Receipt },
   { href: "/support", label: "الدعم", icon: LifeBuoy },
+  { href: "/feedback", label: "تقييم التجربة", icon: Star },
   { href: "/terms", label: "الشروط والأحكام", icon: FileText },
 ];
 

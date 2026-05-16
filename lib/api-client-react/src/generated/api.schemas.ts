@@ -5,6 +5,33 @@
  * DinarX brokerage API (manual order processing, no internal wallets)
  * OpenAPI spec version: 0.2.0
  */
+export interface CreateFeedbackInput {
+  /**
+   * @minimum 1
+   * @maximum 5
+   */
+  rating: number;
+  /** @maxLength 2000 */
+  comment?: string;
+}
+
+export interface Feedback {
+  id: number;
+  rating: number;
+  /** @nullable */
+  comment?: string | null;
+  createdAt: string;
+}
+
+export type AdminFeedback = Feedback & {
+  /** @nullable */
+  userId?: number | null;
+  /** @nullable */
+  userName?: string | null;
+  /** @nullable */
+  userPhone?: string | null;
+};
+
 export interface HealthStatus {
   status: string;
 }
@@ -118,7 +145,7 @@ export interface CreateOrderInput {
   amountLyd?: number;
   /** For SELL orders: how much USDT the user is sending */
   amountUsdt?: number;
-  paymentMethod: string;
+  paymentMethod?: string;
   /** Required for BUY orders — bank transfer receipt */
   proofAttachmentId?: number;
   /** Required for BUY orders — screenshot of the user's own USDT (TRC20) wallet address */

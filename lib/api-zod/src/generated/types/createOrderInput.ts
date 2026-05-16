@@ -13,7 +13,7 @@ export interface CreateOrderInput {
   amountLyd?: number;
   /** For SELL orders: how much USDT the user is sending */
   amountUsdt?: number;
-  paymentMethod: string;
+  paymentMethod?: string;
   /** Required for BUY orders — bank transfer receipt */
   proofAttachmentId?: number;
   /** Required for BUY orders — screenshot of the user's own USDT (TRC20) wallet address */

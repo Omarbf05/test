@@ -1,5 +1,5 @@
 import { Router, type IRouter } from "express";
-import { db, usersTable, ordersTable, activityLogTable } from "@workspace/db";
+import { db, usersTable, ordersTable, activityLogTable, feedbackTable } from "@workspace/db";
 import { and, desc, eq, gte, ilike, or, sql } from "drizzle-orm";
 import {
   GetAdminStatsResponse,
@@ -20,6 +20,7 @@ import {
   UpdateSettingsBody,
   UpdateSettingsResponse,
   ListActivityLogResponse,
+  ListAdminFeedbackResponse,
 } from "@workspace/api-zod";
 import { getOrCreateSettings, updateSettings } from "../lib/priceEngine";
 import { serializeOrder, attachmentUrl } from "../lib/orders";
@@ -476,6 +477,39 @@ router.get("/admin/activity-log", async (_req, res): Promise<void> => {
         targetId: r.targetId,
         details: r.details,
         createdAt: r.createdAt.toISOString(),
+      })),
+    ),
+  );
+});
+
+// ---------------- Feedback ----------------
+
+router.get("/admin/feedback", async (_req, res): Promise<void> => {
+  const rows = await db
+    .select({
+      id: feedbackTable.id,
+      rating: feedbackTable.rating,
+      comment: feedbackTable.comment,
+      createdAt: feedbackTable.createdAt,
+      userId: feedbackTable.userId,
+      userName: usersTable.name,
+      userPhone: usersTable.phone,
+    })
+    .from(feedbackTable)
+    .leftJoin(usersTable, eq(usersTable.id, feedbackTable.userId))
+    .orderBy(desc(feedbackTable.createdAt))
+    .limit(500);
+
+  res.json(
+    ListAdminFeedbackResponse.parse(
+      rows.map((r) => ({
+        id: r.id,
+        rating: r.rating,
+        comment: r.comment,
+        createdAt: r.createdAt.toISOString(),
+        userId: r.userId,
+        userName: r.userName,
+        userPhone: r.userPhone,
       })),
     ),
   );

@@ -4,7 +4,6 @@ import {
   useGetMarketPrice,
   useGetPublicSettings,
   useCreateOrder,
-  useListPublicPaymentMethods,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -28,16 +27,11 @@ export default function SellOrder() {
   const { data: pub } = useGetPublicSettings({
     query: { queryKey: ["/api/market/public-settings"] as const },
   });
-  const { data: methods } = useListPublicPaymentMethods(
-    { type: "sell" },
-    { query: { queryKey: ["/api/market/payment-methods", "sell"] as const } },
-  );
   const create = useCreateOrder();
   const upload = useUploadFile();
 
   const [amountInput, setAmountInput] = useState("");
   const [amountUnit, setAmountUnit] = useState<"usdt" | "lyd">("usdt");
-  const [paymentMethod, setPaymentMethod] = useState("");
   const [bankName, setBankName] = useState("");
   const [bankAccountName, setBankAccountName] = useState("");
   const [bankAccountNumber, setBankAccountNumber] = useState("");
@@ -111,10 +105,6 @@ export default function SellOrder() {
       toast({ title: "أدخل قيمة الطلب", variant: "destructive" });
       return;
     }
-    if (!paymentMethod) {
-      toast({ title: "اختر طريقة استلام الدينار", variant: "destructive" });
-      return;
-    }
     if (!bankName.trim() || !bankAccountName.trim() || !bankAccountNumber.trim()) {
       toast({ title: "أكمل بيانات الحساب البنكي", variant: "destructive" });
       return;
@@ -128,7 +118,6 @@ export default function SellOrder() {
         data: {
           type: "sell",
           amountUsdt,
-          paymentMethod,
           bankName: bankName.trim(),
           bankAccountName: bankAccountName.trim(),
           bankAccountNumber: bankAccountNumber.trim(),
@@ -264,27 +253,6 @@ export default function SellOrder() {
                   يعادل <bdi dir="ltr">{fmtUsdt(amountUsdt)}</bdi> USDT تُرسل إلى عنوان TRC20.
                 </p>
               )}
-            </div>
-
-            <div>
-              <Label>طريقة استلام الدينار</Label>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-2">
-                {(methods ?? []).map((m) => (
-                  <Button
-                    key={m.code}
-                    type="button"
-                    variant={paymentMethod === m.code ? "default" : "outline"}
-                    onClick={() => setPaymentMethod(m.code)}
-                  >
-                    {m.label}
-                  </Button>
-                ))}
-                {methods && methods.length === 0 && (
-                  <p className="text-xs text-muted-foreground sm:col-span-3">
-                    لا توجد طرق استلام مفعّلة حالياً.
-                  </p>
-                )}
-              </div>
             </div>
 
             <div className="border border-border rounded-lg p-4 space-y-3">

@@ -7,6 +7,7 @@ import ordersRouter from "./orders";
 import uploadsRouter from "./uploads";
 import adminRouter from "./admin";
 import paymentMethodsRouter from "./paymentMethods";
+import feedbackRouter from "./feedback";
 
 const router: IRouter = Router();
 
@@ -17,6 +18,7 @@ router.use(marketRouter);
 router.use(ordersRouter);
 router.use(uploadsRouter);
 router.use(paymentMethodsRouter);
+router.use(feedbackRouter);
 router.use(adminRouter);
 
 export default router;

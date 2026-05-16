@@ -20,18 +20,15 @@ import {
   useCreateOrder,
   useGetMarketPrice,
   useGetPublicSettings,
-  useListPublicPaymentMethods,
 } from "@workspace/api-client-react";
 
 export default function SellScreen() {
   const c = useColors();
   const price = useGetMarketPrice({ query: { refetchInterval: 30_000 } as never });
   const settings = useGetPublicSettings();
-  const methods = useListPublicPaymentMethods({ type: "sell" });
   const create = useCreateOrder();
 
   const [amountUsdt, setAmountUsdt] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState<string>("");
   const [crypto, setCrypto] = useState<{ id: number; uri: string } | null>(null);
   const [bankName, setBankName] = useState("");
   const [bankAccountName, setBankAccountName] = useState("");
@@ -59,7 +56,6 @@ export default function SellScreen() {
 
   const submit = async () => {
     setErr(null);
-    if (!paymentMethod) return setErr("اختر طريقة الاستلام");
     if (!usdtNum || usdtNum <= 0) return setErr("أدخل كمية USDT");
     if (lydPreview < minLyd) return setErr(`الحد الأدنى ${minLyd} د.ل`);
     if (lydPreview > maxLyd) return setErr(`الحد الأقصى ${maxLyd} د.ل`);
@@ -70,7 +66,6 @@ export default function SellScreen() {
       const created = await create.mutateAsync({
         data: {
           type: "sell",
-          paymentMethod,
           amountUsdt: usdtNum,
           cryptoProofAttachmentId: crypto.id,
           bankName: bankName.trim() || undefined,
@@ -123,37 +118,6 @@ export default function SellScreen() {
             <Text style={[styles.warn, { color: c.warning }]}>
               تأكد من استخدام شبكة TRC20 فقط. أي شبكة أخرى = ضياع المبلغ.
             </Text>
-          </Card>
-
-          <Card>
-            <Text style={[styles.lbl, { color: c.mutedForeground }]}>طريقة استلام الدينار</Text>
-            <View style={{ gap: 8, marginTop: 8 }}>
-              {(methods.data ?? []).map((m) => (
-                <Pressable
-                  key={m.code}
-                  onPress={() => setPaymentMethod(m.code)}
-                  style={[
-                    styles.pmRow,
-                    {
-                      borderColor: paymentMethod === m.code ? c.primary : c.border,
-                      backgroundColor: paymentMethod === m.code ? c.primary + "12" : "transparent",
-                    },
-                  ]}
-                >
-                  <View style={[styles.radio, { borderColor: paymentMethod === m.code ? c.primary : c.border }]}>
-                    {paymentMethod === m.code ? <View style={[styles.radioDot, { backgroundColor: c.primary }]} /> : null}
-                  </View>
-                  <View style={{ flex: 1, alignItems: "flex-end" }}>
-                    <Text style={[styles.pmName, { color: c.foreground }]}>{m.label}</Text>
-                    {m.instructions ? (
-                      <Text style={[styles.pmDesc, { color: c.mutedForeground }]} numberOfLines={2}>
-                        {m.instructions}
-                      </Text>
-                    ) : null}
-                  </View>
-                </Pressable>
-              ))}
-            </View>
           </Card>
 
           <Card>
