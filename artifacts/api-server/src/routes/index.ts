@@ -8,6 +8,7 @@ import uploadsRouter from "./uploads";
 import adminRouter from "./admin";
 import paymentMethodsRouter from "./paymentMethods";
 import feedbackRouter from "./feedback";
+import telegramRouter from "./telegram";
 
 const router: IRouter = Router();
 
@@ -19,6 +20,7 @@ router.use(ordersRouter);
 router.use(uploadsRouter);
 router.use(paymentMethodsRouter);
 router.use(feedbackRouter);
+router.use(telegramRouter);
 router.use(adminRouter);
 
 export default router;

@@ -1,9 +1,19 @@
-import { db, attachmentsTable } from "@workspace/db";
-import { eq } from "drizzle-orm";
+import { db, attachmentsTable, ordersTable } from "@workspace/db";
+import { and, eq, gte, lt } from "drizzle-orm";
+import { createHash } from "node:crypto";
 import { logger } from "./logger";
 
 const TOKEN = process.env["TELEGRAM_BOT_TOKEN"] ?? "";
 const ADMIN_CHAT_ID = process.env["TELEGRAM_ADMIN_CHAT_ID"] ?? "";
+
+export function telegramWebhookSecret(): string {
+  if (!TOKEN) return "";
+  return createHash("sha256").update(TOKEN).digest("hex");
+}
+
+export function telegramAdminChatId(): string {
+  return ADMIN_CHAT_ID;
+}
 
 function publicBase(): string {
   const domains = process.env["REPLIT_DOMAINS"]?.split(",") ?? [];
@@ -246,6 +256,107 @@ export async function notifyAdminOrderCreated(
   for (const a of attachments) {
     if (a.id) await sendAttachment(ADMIN_CHAT_ID, a.id, a.caption);
   }
+}
+
+// ---------------- Daily close ----------------
+
+/**
+ * Returns the [start, end) UTC instants for "today" (or `offsetDays` ago) in
+ * Africa/Tripoli (UTC+2, no DST since 2013).
+ */
+function tripoliDayWindow(offsetDays = 0): { start: Date; end: Date; label: string } {
+  // Africa/Tripoli is UTC+2 fixed. Compute the Tripoli wall-clock date for "now",
+  // shift by offsetDays, then convert midnight Tripoli back to a UTC instant.
+  const TZ_OFFSET_MIN = 120;
+  const nowMs = Date.now() + offsetDays * 24 * 60 * 60 * 1000;
+  const tripoliNow = new Date(nowMs + TZ_OFFSET_MIN * 60 * 1000);
+  const y = tripoliNow.getUTCFullYear();
+  const m = tripoliNow.getUTCMonth();
+  const d = tripoliNow.getUTCDate();
+  // Midnight Tripoli expressed as a UTC instant = Y-M-D 00:00 minus 2 hours.
+  const start = new Date(Date.UTC(y, m, d, 0, 0, 0) - TZ_OFFSET_MIN * 60 * 1000);
+  const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+  const label = `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+  return { start, end, label };
+}
+
+export async function buildDailyCloseReport(offsetDays = 0): Promise<string> {
+  const { start, end, label } = tripoliDayWindow(offsetDays);
+  const rows = await db
+    .select()
+    .from(ordersTable)
+    .where(and(gte(ordersTable.createdAt, start), lt(ordersTable.createdAt, end)));
+
+  const buys = rows.filter((r) => r.type === "buy");
+  const sells = rows.filter((r) => r.type === "sell");
+  const completedBuys = buys.filter((r) => r.status === "completed");
+  const completedSells = sells.filter((r) => r.status === "completed");
+  const rejected = rows.filter((r) => r.status === "rejected");
+  const pending = rows.filter((r) => r.status === "pending" || r.status === "processing");
+
+  const sum = (xs: typeof rows, key: "amountLyd" | "amountUsdt"): number =>
+    xs.reduce((s, r) => s + Number(r[key]), 0);
+
+  const lydIn = sum(completedBuys, "amountLyd");
+  const usdtOut = sum(completedBuys, "amountUsdt");
+  const lydOut = sum(completedSells, "amountLyd");
+  const usdtIn = sum(completedSells, "amountUsdt");
+
+  const dayLabel = offsetDays === 0 ? "اليوم" : offsetDays === -1 ? "أمس" : `قبل ${Math.abs(offsetDays)} أيام`;
+
+  const lines: string[] = [
+    `📊 <b>الإغلاق اليومي — ${esc(dayLabel)}</b>`,
+    `🗓️ ${esc(label)} (Africa/Tripoli)`,
+    "",
+    `📥 <b>الدخول (شراء USDT من العملاء)</b>`,
+    `   • عدد الطلبات: <b>${buys.length}</b>`,
+    `   • مكتملة: <b>${completedBuys.length}</b>`,
+    `   • إجمالي LYD داخل: <b>${esc(fmtNumber(lydIn))}</b> د.ل`,
+    `   • إجمالي USDT خارج: <b>${esc(fmtNumber(usdtOut))}</b> USDT`,
+    "",
+    `📤 <b>الخروج (بيع USDT للعملاء)</b>`,
+    `   • عدد الطلبات: <b>${sells.length}</b>`,
+    `   • مكتملة: <b>${completedSells.length}</b>`,
+    `   • إجمالي LYD خارج: <b>${esc(fmtNumber(lydOut))}</b> د.ل`,
+    `   • إجمالي USDT داخل: <b>${esc(fmtNumber(usdtIn))}</b> USDT`,
+    "",
+    `📈 <b>الصافي</b>`,
+    `   • صافي LYD: <b>${esc(fmtNumber(lydIn - lydOut))}</b> د.ل`,
+    `   • صافي USDT: <b>${esc(fmtNumber(usdtIn - usdtOut))}</b> USDT`,
+    "",
+    `🔎 <b>الحالة</b>`,
+    `   • قيد الانتظار/المعالجة: <b>${pending.length}</b>`,
+    `   • مرفوضة: <b>${rejected.length}</b>`,
+    `   • إجمالي الطلبات اليوم: <b>${rows.length}</b>`,
+  ];
+
+  return lines.join("\n");
+}
+
+export async function sendDailyClose(offsetDays = 0): Promise<void> {
+  if (!ADMIN_CHAT_ID || !TOKEN) return;
+  const text = await buildDailyCloseReport(offsetDays);
+  await sendMessage(ADMIN_CHAT_ID, text);
+}
+
+// ---------------- Webhook setup ----------------
+
+export async function registerTelegramWebhook(publicBaseUrl: string): Promise<boolean> {
+  if (!TOKEN || !publicBaseUrl) return false;
+  const url = `${publicBaseUrl.replace(/\/$/, "")}/api/telegram/webhook`;
+  const secret = telegramWebhookSecret();
+  const ok = await tg("setWebhook", {
+    url,
+    secret_token: secret,
+    allowed_updates: ["message"],
+    drop_pending_updates: false,
+  });
+  if (ok) logger.info({ url }, "Telegram webhook registered");
+  return ok;
+}
+
+export async function replyToChat(chatId: string | number, html: string): Promise<void> {
+  await sendMessage(String(chatId), html);
 }
 
 export async function notifyAdminOrderStatusChanged(

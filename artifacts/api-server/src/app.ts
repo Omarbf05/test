@@ -70,7 +70,7 @@ app.use(async (req: Request, _res: Response, next: NextFunction) => {
 });
 
 // Public paths that don't require any session
-const PUBLIC_PREFIXES = ["/api/healthz", "/api/auth/", "/api/market/"];
+const PUBLIC_PREFIXES = ["/api/healthz", "/api/auth/", "/api/market/", "/api/telegram/"];
 
 // /api/uploads/:id binary serving needs either user OR admin session.
 // Treat /api/uploads as semi-public here and check inside the route by allowing both.
